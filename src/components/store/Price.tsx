@@ -1,10 +1,10 @@
-import { formatPrice } from "@/lib/format";
+import { DEFAULT_CURRENCY, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function Price({
   amount,
   compareAt,
-  currency = "USD",
+  currency = DEFAULT_CURRENCY,
   className,
 }: {
   amount: number;

@@ -144,7 +144,7 @@ function PDP() {
               {[
                 { label: "Material & care", body: product.material },
                 { label: "Fit", body: product.fit },
-                { label: "Shipping & returns", body: "Complimentary carbon-neutral shipping over $200. Returns within 30 days." },
+                { label: "Shipping & returns", body: "Free shipping across India on orders over ₹4,999. Easy 30-day returns. Cash on delivery available." },
               ].map((acc) => (
                 <details key={acc.label} className="group py-4">
                   <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">

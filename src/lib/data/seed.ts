@@ -502,15 +502,17 @@ const seeds: Seed[] = [
   },
 ];
 
+const toINR = (usd: number) => Math.round((usd * 85) / 50) * 50;
+
 export const products: Product[] = seeds.map((s, i) => ({
   id: `p-${i + 1}`,
   slug: s.slug,
   name: s.name,
   audience: s.audience,
   category: s.category,
-  price: s.price,
-  compareAt: s.compareAt,
-  currency: "USD",
+  price: toINR(s.price),
+  compareAt: s.compareAt ? toINR(s.compareAt) : undefined,
+  currency: "INR",
   description: s.description,
   material: s.material,
   fit: s.fit,

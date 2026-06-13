@@ -185,7 +185,7 @@ function Home() {
       {/* Promo strip */}
       <section className="mt-24 bg-foreground text-canvas">
         <div className="mx-auto max-w-7xl px-6 py-8 text-center text-[11px] font-semibold uppercase tracking-[0.25em]">
-          Complimentary carbon-neutral shipping on orders over $200 · 30-day returns
+          Complimentary shipping across India on orders over ₹4,999 · 30-day returns · Cash on delivery available
         </div>
       </section>
 
