@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ComingSoon } from "@/components/store/ComingSoon";
 
 const titles: Record<string, { title: string; description: string }> = {
-  about: { title: "Our story", description: "OPstore is a small fashion house working with family-owned ateliers." },
-  contact: { title: "Contact us", description: "Reach our team — Monday to Friday, 9 to 6 CET." },
-  privacy: { title: "Privacy policy", description: "How we handle your data." },
-  refunds: { title: "Returns & refunds", description: "30-day returns, free within the EU and US." },
+  about: { title: "Our story", description: "OPstore is an India-based fashion house working with family-owned ateliers." },
+  contact: { title: "Contact us", description: "Reach our team in Mumbai — Monday to Saturday, 10am to 7pm IST." },
+  privacy: { title: "Privacy policy", description: "How we handle your data, in line with Indian data protection laws." },
+  refunds: { title: "Returns & refunds", description: "Easy 30-day returns across India, free pickup in most pincodes." },
   terms: { title: "Terms of service", description: "The terms that apply to your use of OPstore." },
-  shipping: { title: "Shipping", description: "Carbon-neutral worldwide shipping options." },
+  shipping: { title: "Shipping", description: "Fast shipping across India with cash on delivery available." },
 };
 
 export const Route = createFileRoute("/pages/$slug")({
