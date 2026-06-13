@@ -9,13 +9,44 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as BlogRouteImport } from './routes/blog'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PagesSlugRouteImport } from './routes/pages.$slug'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as CAudienceRouteImport } from './routes/c.$audience'
+import { Route as AccountWishlistRouteImport } from './routes/account.wishlist'
 
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PagesSlugRoute = PagesSlugRouteImport.update({
+  id: '/pages/$slug',
+  path: '/pages/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PSlugRoute = PSlugRouteImport.update({
@@ -28,44 +59,135 @@ const CAudienceRoute = CAudienceRouteImport.update({
   path: '/c/$audience',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountWishlistRoute = AccountWishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
+  getParentRoute: () => AccountRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteWithChildren
+  '/blog': typeof BlogRoute
+  '/cart': typeof CartRoute
+  '/search': typeof SearchRoute
+  '/account/wishlist': typeof AccountWishlistRoute
   '/c/$audience': typeof CAudienceRoute
   '/p/$slug': typeof PSlugRoute
+  '/pages/$slug': typeof PagesSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteWithChildren
+  '/blog': typeof BlogRoute
+  '/cart': typeof CartRoute
+  '/search': typeof SearchRoute
+  '/account/wishlist': typeof AccountWishlistRoute
   '/c/$audience': typeof CAudienceRoute
   '/p/$slug': typeof PSlugRoute
+  '/pages/$slug': typeof PagesSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteWithChildren
+  '/blog': typeof BlogRoute
+  '/cart': typeof CartRoute
+  '/search': typeof SearchRoute
+  '/account/wishlist': typeof AccountWishlistRoute
   '/c/$audience': typeof CAudienceRoute
   '/p/$slug': typeof PSlugRoute
+  '/pages/$slug': typeof PagesSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/c/$audience' | '/p/$slug'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/blog'
+    | '/cart'
+    | '/search'
+    | '/account/wishlist'
+    | '/c/$audience'
+    | '/p/$slug'
+    | '/pages/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/c/$audience' | '/p/$slug'
-  id: '__root__' | '/' | '/c/$audience' | '/p/$slug'
+  to:
+    | '/'
+    | '/account'
+    | '/blog'
+    | '/cart'
+    | '/search'
+    | '/account/wishlist'
+    | '/c/$audience'
+    | '/p/$slug'
+    | '/pages/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/blog'
+    | '/cart'
+    | '/search'
+    | '/account/wishlist'
+    | '/c/$audience'
+    | '/p/$slug'
+    | '/pages/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRouteWithChildren
+  BlogRoute: typeof BlogRoute
+  CartRoute: typeof CartRoute
+  SearchRoute: typeof SearchRoute
   CAudienceRoute: typeof CAudienceRoute
   PSlugRoute: typeof PSlugRoute
+  PagesSlugRoute: typeof PagesSlugRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pages/$slug': {
+      id: '/pages/$slug'
+      path: '/pages/$slug'
+      fullPath: '/pages/$slug'
+      preLoaderRoute: typeof PagesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$slug': {
@@ -82,13 +204,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CAudienceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/wishlist': {
+      id: '/account/wishlist'
+      path: '/wishlist'
+      fullPath: '/account/wishlist'
+      preLoaderRoute: typeof AccountWishlistRouteImport
+      parentRoute: typeof AccountRoute
+    }
   }
 }
 
+interface AccountRouteChildren {
+  AccountWishlistRoute: typeof AccountWishlistRoute
+}
+
+const AccountRouteChildren: AccountRouteChildren = {
+  AccountWishlistRoute: AccountWishlistRoute,
+}
+
+const AccountRouteWithChildren =
+  AccountRoute._addFileChildren(AccountRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRouteWithChildren,
+  BlogRoute: BlogRoute,
+  CartRoute: CartRoute,
+  SearchRoute: SearchRoute,
   CAudienceRoute: CAudienceRoute,
   PSlugRoute: PSlugRoute,
+  PagesSlugRoute: PagesSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
