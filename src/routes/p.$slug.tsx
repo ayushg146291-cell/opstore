@@ -1,10 +1,15 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { useState } from "react";
+import { Heart } from "lucide-react";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Price } from "@/components/store/Price";
 import { productsApi } from "@/lib/api/products";
+import { useCart, useWishlist } from "@/lib/api/cart";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const productQO = (slug: string) =>
   queryOptions({
@@ -67,19 +72,38 @@ function PDP() {
   const uniqueColors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
   const uniqueSizes = Array.from(new Set(product.variants.map((v) => v.size)));
 
+  const [color, setColor] = useState(uniqueColors[0][0]);
+  const [size, setSize] = useState(uniqueSizes[0]);
+
+  const add = useCart((s) => s.add);
+  const wishSaved = useWishlist((s) => s.ids.includes(product.id));
+  const toggleWish = useWishlist((s) => s.toggle);
+
+  const variant = product.variants.find((v) => v.color === color && v.size === size);
+
+  function onAdd() {
+    if (!variant) {
+      toast.error("Please select a size");
+      return;
+    }
+    add({ productId: product.id, variantId: variant.id, quantity: 1 });
+    toast.success(`Added ${product.name} to your bag`);
+  }
+
   return (
     <div className="min-h-screen bg-canvas">
       <StoreHeader />
 
       <main className="mx-auto max-w-7xl px-6 py-10">
         <nav className="mb-8 flex gap-2 text-xs text-muted-foreground">
-          <span className="capitalize">{product.audience}</span>
+          <Link to="/c/$audience" params={{ audience: product.audience }} className="capitalize hover:text-foreground">
+            {product.audience}
+          </Link>
           <span>/</span>
           <span className="capitalize">{product.category}</span>
         </nav>
 
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-16">
-          {/* Gallery */}
           <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-3">
             {product.images.map((img, i) => (
               <div
@@ -91,7 +115,6 @@ function PDP() {
             ))}
           </div>
 
-          {/* Details */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24 h-fit">
             <span className="eyebrow">{product.audience} · {product.category}</span>
             <h1 className="mt-3 text-3xl md:text-4xl font-semibold tracking-tighter">{product.name}</h1>
@@ -100,15 +123,19 @@ function PDP() {
             <p className="mt-6 text-sm text-muted-foreground leading-relaxed">{product.description}</p>
 
             <div className="mt-8">
-              <div className="eyebrow mb-3">Color</div>
+              <div className="eyebrow mb-3">Color · <span className="text-foreground normal-case tracking-normal">{color}</span></div>
               <div className="flex flex-wrap gap-2">
-                {uniqueColors.map(([color, hex]) => (
+                {uniqueColors.map(([c, hex]) => (
                   <button
-                    key={color}
-                    className="size-9 rounded-full ring-1 ring-hairline hover:ring-foreground transition-all"
+                    key={c}
+                    onClick={() => setColor(c)}
+                    className={cn(
+                      "size-9 rounded-full ring-1 ring-hairline transition-all",
+                      color === c && "ring-2 ring-foreground ring-offset-2 ring-offset-canvas",
+                    )}
                     style={{ background: hex }}
-                    aria-label={color}
-                    title={color}
+                    aria-label={c}
+                    title={c}
                   />
                 ))}
               </div>
@@ -116,14 +143,18 @@ function PDP() {
 
             <div className="mt-8">
               <div className="flex items-center justify-between mb-3">
-                <div className="eyebrow">Size</div>
+                <div className="eyebrow">Size · <span className="text-foreground normal-case tracking-normal">{size}</span></div>
                 <button className="text-[11px] underline text-muted-foreground">Size guide</button>
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {uniqueSizes.map((s) => (
                   <button
                     key={s}
-                    className="rounded-md border border-hairline py-3 text-sm font-medium hover:border-foreground transition-colors"
+                    onClick={() => setSize(s)}
+                    className={cn(
+                      "rounded-md border py-3 text-sm font-medium transition-colors",
+                      size === s ? "border-foreground bg-foreground text-canvas" : "border-hairline hover:border-foreground",
+                    )}
                   >
                     {s}
                   </button>
@@ -132,11 +163,21 @@ function PDP() {
             </div>
 
             <div className="mt-8 flex gap-3">
-              <button className="flex-1 rounded-full bg-foreground py-4 text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90 transition-colors">
+              <button
+                onClick={onAdd}
+                className="flex-1 rounded-full bg-foreground py-4 text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90 transition-colors"
+              >
                 Add to bag
               </button>
-              <button className="rounded-full border border-hairline px-5 hover:bg-secondary transition-colors" aria-label="Wishlist">
-                ♡
+              <button
+                onClick={() => toggleWish(product.id)}
+                className={cn(
+                  "grid place-items-center rounded-full border px-5 transition-colors",
+                  wishSaved ? "border-accent text-accent" : "border-hairline hover:bg-secondary",
+                )}
+                aria-label="Wishlist"
+              >
+                <Heart className={cn("size-4", wishSaved && "fill-current")} />
               </button>
             </div>
 
@@ -158,7 +199,6 @@ function PDP() {
           </aside>
         </div>
 
-        {/* Related */}
         {related.length > 0 && (
           <section className="mt-24">
             <h2 className="text-2xl font-semibold tracking-tight mb-8">You may also like</h2>

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Search, User, Heart, ShoppingBag } from "lucide-react";
 import { useCart, useWishlist } from "@/lib/api/cart";
+import { useAuth } from "@/lib/api/auth";
 
 const audienceLinks = [
   { to: "/c/$audience", params: { audience: "women" }, label: "Women" },
@@ -11,6 +12,7 @@ const audienceLinks = [
 export function StoreHeader() {
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const wishCount = useWishlist((s) => s.ids.length);
+  const user = useAuth((s) => s.user);
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
@@ -37,28 +39,21 @@ export function StoreHeader() {
             >
               Journal
             </Link>
+            {user?.isAdmin && (
+              <Link to="/admin" className="text-[13px] font-medium text-accent hover:underline">
+                Admin
+              </Link>
+            )}
           </nav>
         </div>
         <div className="flex items-center gap-1">
-          <Link
-            to="/search"
-            className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors"
-            aria-label="Search"
-          >
+          <Link to="/search" className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors" aria-label="Search">
             <Search className="size-[18px]" />
           </Link>
-          <Link
-            to="/account"
-            className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors"
-            aria-label="Account"
-          >
+          <Link to={user ? "/account" : "/auth"} className="p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors" aria-label="Account">
             <User className="size-[18px]" />
           </Link>
-          <Link
-            to="/account/wishlist"
-            className="relative p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors"
-            aria-label="Wishlist"
-          >
+          <Link to="/account/wishlist" className="relative p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors" aria-label="Wishlist">
             <Heart className="size-[18px]" />
             {wishCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 size-4 rounded-full bg-foreground text-[10px] font-semibold text-canvas grid place-items-center">
@@ -66,11 +61,7 @@ export function StoreHeader() {
               </span>
             )}
           </Link>
-          <Link
-            to="/cart"
-            className="relative p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors"
-            aria-label="Cart"
-          >
+          <Link to="/cart" className="relative p-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-secondary transition-colors" aria-label="Cart">
             <ShoppingBag className="size-[18px]" />
             {count > 0 && (
               <span className="absolute -top-0.5 -right-0.5 size-4 rounded-full bg-accent text-[10px] font-semibold text-accent-foreground grid place-items-center">

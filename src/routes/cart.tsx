@@ -130,9 +130,12 @@ function CartPage() {
                 <span>Total</span>
                 <span>{formatPrice(total)}</span>
               </div>
-              <button className="mt-6 w-full rounded-full bg-foreground py-4 text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90 transition-colors">
+              <Link
+                to="/checkout"
+                className="mt-6 block w-full rounded-full bg-foreground py-4 text-center text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90 transition-colors"
+              >
                 Checkout
-              </button>
+              </Link>
               <p className="mt-3 text-center text-[11px] text-muted-foreground">
                 Cash on delivery available · 30-day returns
               </p>
