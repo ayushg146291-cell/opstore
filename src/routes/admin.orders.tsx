@@ -6,7 +6,7 @@ import { formatPrice } from "@/lib/format";
 const statuses: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 
 export const Route = createFileRoute("/admin/orders")({
-  component: AdminOrders;
+  component: AdminOrders,
 });
 
 function AdminOrders() {
