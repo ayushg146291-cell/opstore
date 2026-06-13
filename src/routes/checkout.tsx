@@ -32,7 +32,7 @@ function CheckoutPage() {
   const savedAddresses = useAddresses((s) => (user ? s.forUser(user.id) : []));
   const addAddress = useAddresses((s) => s.add);
 
-  const lines = items
+  const lines: import("@/lib/api/orders").OrderLine[] = items
     .map((i) => {
       const p = products.find((x) => x.id === i.productId);
       const v = p?.variants.find((x) => x.id === i.variantId);
@@ -48,7 +48,7 @@ function CheckoutPage() {
         quantity: i.quantity,
       };
     })
-    .filter(Boolean) as ReturnType<typeof useOrders>["orders"][number]["lines"];
+    .filter((x): x is import("@/lib/api/orders").OrderLine => x !== null);
 
   const subtotal = lines.reduce((n, l) => n + l.price * l.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING ? 0 : 299;

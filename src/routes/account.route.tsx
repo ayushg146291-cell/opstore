@@ -7,12 +7,12 @@ export const Route = createFileRoute("/account")({
   component: AccountLayout,
 });
 
-const nav = [
+const nav: { to: "/account" | "/account/orders" | "/account/addresses" | "/account/wishlist"; label: string; exact?: boolean }[] = [
   { to: "/account", label: "Overview", exact: true },
   { to: "/account/orders", label: "Orders" },
   { to: "/account/addresses", label: "Addresses" },
   { to: "/account/wishlist", label: "Wishlist" },
-] as const;
+];
 
 function AccountLayout() {
   const user = useAuth((s) => s.user);
