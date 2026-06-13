@@ -31,10 +31,11 @@ export const Route = createFileRoute("/search")({
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureQueryData(searchQO(deps.q));
   },
-  head: ({ search }) => ({
+  head: () => ({
     meta: [
-      { title: search.q ? `“${search.q}” — Search · OPstore` : "Search — OPstore" },
-      { name: "description", content: "Search the OPstore collection." },
+      { title: "Search — OPstore" },
+      { name: "description", content: "Search the OPstore collection of premium fashion for women, men and kids." },
+      { name: "robots", content: "noindex" },
     ],
   }),
   component: SearchPage,
