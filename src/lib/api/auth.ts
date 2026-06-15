@@ -1,3 +1,4 @@
+import { useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMeFn, loginFn, logoutFn, signupFn, type SessionUser } from "../auth/auth.functions";
@@ -45,14 +46,12 @@ export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
     mutationFn: () => logoutSrv(),
     onSuccess: () => {
       qc.setQueryData(ME_KEY, { user: null });
-      qc.clear();
+      qc.removeQueries();
     },
   });
 
-  const state: AuthState = {
-    user: meQuery.data?.user ?? null,
-    isLoading: meQuery.isLoading,
-    login: async (input) => {
+  const login = useCallback<AuthState["login"]>(
+    async (input) => {
       try {
         await loginMut.mutateAsync(input);
         return { ok: true };
@@ -60,7 +59,10 @@ export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
         return { ok: false, error: (e as Error).message };
       }
     },
-    signup: async (input) => {
+    [loginMut],
+  );
+  const signup = useCallback<AuthState["signup"]>(
+    async (input) => {
       try {
         await signupMut.mutateAsync(input);
         return { ok: true };
@@ -68,10 +70,19 @@ export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
         return { ok: false, error: (e as Error).message };
       }
     },
-    logout: async () => {
-      await logoutMut.mutateAsync();
-    },
-  };
+    [signupMut],
+  );
+  const logout = useCallback<AuthState["logout"]>(async () => {
+    await logoutMut.mutateAsync();
+  }, [logoutMut]);
+
+  const user = meQuery.data?.user ?? null;
+  const isLoading = meQuery.isLoading;
+
+  const state = useMemo<AuthState>(
+    () => ({ user, isLoading, login, signup, logout }),
+    [user, isLoading, login, signup, logout],
+  );
 
   return (selector ? selector(state) : (state as unknown as T)) as T;
 }
