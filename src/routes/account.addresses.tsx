@@ -24,7 +24,8 @@ const empty: Address = {
 
 function AddressesPage() {
   const user = useAuth((s) => s.user)!;
-  const addresses = useAddresses((s) => s.forUser(user.id));
+  const allAddresses = useAddresses((s) => s.addresses);
+  const addresses = allAddresses.filter((a) => a.userId === user.id);
   const add = useAddresses((s) => s.add);
   const remove = useAddresses((s) => s.remove);
   const setDefault = useAddresses((s) => s.setDefault);

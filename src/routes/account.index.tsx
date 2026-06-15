@@ -12,9 +12,14 @@ export const Route = createFileRoute("/account/")({
 
 function AccountHome() {
   const user = useAuth((s) => s.user)!;
-  const orders = useOrders((s) => s.forUser(user.id, user.email));
+  const allOrders = useOrders((s) => s.orders);
+  const allAddresses = useAddresses((s) => s.addresses);
   const wishCount = useWishlist((s) => s.ids.length);
-  const addrCount = useAddresses((s) => s.forUser(user.id).length);
+  const orders = allOrders.filter(
+    (o) => o.userId === user.id || o.email.toLowerCase() === user.email.toLowerCase(),
+  );
+  const addrCount = allAddresses.filter((a) => a.userId === user.id).length;
+
 
   return (
     <div className="space-y-8">

@@ -18,8 +18,17 @@ const nav: { to: "/admin" | "/admin/products" | "/admin/orders" | "/admin/custom
 
 function AdminLayout() {
   const user = useAuth((s) => s.user);
+  const isLoading = useAuth((s) => s.isLoading);
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-canvas grid place-items-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
 
   if (!user || !user.isAdmin) {
     if (typeof window !== "undefined") {
@@ -56,7 +65,7 @@ function AdminLayout() {
           <div className="font-medium truncate">{user.name}</div>
           <div className="text-muted-foreground truncate">{user.email}</div>
           <button
-            onClick={() => { logout(); navigate({ to: "/" }); }}
+            onClick={async () => { await logout(); navigate({ to: "/" }); }}
             className="mt-3 flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <LogOut className="size-3.5" /> Sign out

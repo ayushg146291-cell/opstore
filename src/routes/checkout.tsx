@@ -29,7 +29,8 @@ function CheckoutPage() {
   const clear = useCart((s) => s.clear);
   const user = useAuth((s) => s.user);
   const place = useOrders((s) => s.place);
-  const savedAddresses = useAddresses((s) => (user ? s.forUser(user.id) : []));
+  const allAddresses = useAddresses((s) => s.addresses);
+  const savedAddresses = user ? allAddresses.filter((a) => a.userId === user.id) : [];
   const addAddress = useAddresses((s) => s.add);
 
   const lines: import("@/lib/api/orders").OrderLine[] = items

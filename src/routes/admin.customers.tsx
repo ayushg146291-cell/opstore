@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useAuth } from "@/lib/api/auth";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listUsersFn } from "@/lib/auth/admin.functions";
 import { useOrders } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
 
@@ -8,7 +10,11 @@ export const Route = createFileRoute("/admin/customers")({
 });
 
 function AdminCustomers() {
-  const users = useAuth((s) => s.users);
+  const listUsers = useServerFn(listUsersFn);
+  const { data: users = [] } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => listUsers(),
+  });
   const orders = useOrders((s) => s.orders);
 
   return (

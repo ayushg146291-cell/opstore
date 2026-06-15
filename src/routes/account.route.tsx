@@ -16,11 +16,19 @@ const nav: { to: "/account" | "/account/orders" | "/account/addresses" | "/accou
 
 function AccountLayout() {
   const user = useAuth((s) => s.user);
+  const isLoading = useAuth((s) => s.isLoading);
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-canvas grid place-items-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
+
   if (!user) {
-    // client-side gate (mock auth, no SSR session)
     if (typeof window !== "undefined") {
       throw redirect({ to: "/auth", search: { redirect: "/account" } });
     }
@@ -38,8 +46,8 @@ function AccountLayout() {
             <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
           </div>
           <button
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               navigate({ to: "/" });
             }}
             className="text-xs text-muted-foreground underline hover:text-foreground"
