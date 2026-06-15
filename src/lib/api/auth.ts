@@ -1,62 +1,77 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getMeFn, loginFn, logoutFn, signupFn, type SessionUser } from "../auth/auth.functions";
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  isAdmin: boolean;
-  createdAt: string;
-}
+export type AuthUser = SessionUser & { createdAt?: string };
 
 interface AuthState {
   user: AuthUser | null;
-  users: Array<AuthUser & { password: string }>;
-  signup: (input: { email: string; password: string; name: string }) => { ok: boolean; error?: string };
-  login: (input: { email: string; password: string }) => { ok: boolean; error?: string };
-  logout: () => void;
+  isLoading: boolean;
+  login: (input: { email: string; password: string }) => Promise<{ ok: boolean; error?: string }>;
+  signup: (input: { email: string; password: string; name: string }) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
 }
 
-const ADMIN_EMAIL = "admin@opstore.in";
+const ME_KEY = ["auth", "me"] as const;
 
-export const useAuth = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      users: [
-        {
-          id: "u-admin",
-          email: ADMIN_EMAIL,
-          name: "Store Admin",
-          password: "admin",
-          isAdmin: true,
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      signup: ({ email, password, name }) => {
-        const exists = get().users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-        if (exists) return { ok: false, error: "An account with this email already exists." };
-        const u = {
-          id: `u-${Date.now()}`,
-          email,
-          name,
-          password,
-          isAdmin: email.toLowerCase() === ADMIN_EMAIL,
-          createdAt: new Date().toISOString(),
-        };
-        set((s) => ({ users: [...s.users, u], user: { ...u, password: undefined as never } }));
+/**
+ * Auth hook. Keeps a familiar selector signature so existing call sites work:
+ *   const user = useAuth((s) => s.user);
+ *   const login = useAuth((s) => s.login);
+ * Backed by JWT httpOnly cookie + React Query.
+ */
+export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
+  const qc = useQueryClient();
+  const me = useServerFn(getMeFn);
+  const loginSrv = useServerFn(loginFn);
+  const signupSrv = useServerFn(signupFn);
+  const logoutSrv = useServerFn(logoutFn);
+
+  const meQuery = useQuery({
+    queryKey: ME_KEY,
+    queryFn: () => me(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const loginMut = useMutation({
+    mutationFn: (data: { email: string; password: string }) => loginSrv({ data }),
+    onSuccess: (res) => qc.setQueryData(ME_KEY, { user: res.user }),
+  });
+  const signupMut = useMutation({
+    mutationFn: (data: { email: string; password: string; name: string }) => signupSrv({ data }),
+    onSuccess: (res) => qc.setQueryData(ME_KEY, { user: res.user }),
+  });
+  const logoutMut = useMutation({
+    mutationFn: () => logoutSrv(),
+    onSuccess: () => {
+      qc.setQueryData(ME_KEY, { user: null });
+      qc.clear();
+    },
+  });
+
+  const state: AuthState = {
+    user: meQuery.data?.user ?? null,
+    isLoading: meQuery.isLoading,
+    login: async (input) => {
+      try {
+        await loginMut.mutateAsync(input);
         return { ok: true };
-      },
-      login: ({ email, password }) => {
-        const u = get().users.find(
-          (x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password,
-        );
-        if (!u) return { ok: false, error: "Invalid email or password." };
-        set({ user: { id: u.id, email: u.email, name: u.name, isAdmin: u.isAdmin, createdAt: u.createdAt } });
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    },
+    signup: async (input) => {
+      try {
+        await signupMut.mutateAsync(input);
         return { ok: true };
-      },
-      logout: () => set({ user: null }),
-    }),
-    { name: "opstore-auth" },
-  ),
-);
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    },
+    logout: async () => {
+      await logoutMut.mutateAsync();
+    },
+  };
+
+  return (selector ? selector(state) : (state as unknown as T)) as T;
+}
