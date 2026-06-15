@@ -135,18 +135,3 @@ export const getMeFn = createServerFn({ method: "GET" }).handler(
   },
 );
 
-/** Helper for other server fns to require the current user. Throws if missing. */
-export async function requireUser(): Promise<SessionUser> {
-  const token = getCookie("opstore_session");
-  if (!token) throw new Error("Not authenticated");
-  const { verifySessionJWT } = await import("./jwt.server");
-  const payload = await verifySessionJWT(token);
-  if (!payload) throw new Error("Not authenticated");
-  return { id: payload.sub, email: payload.email, name: "", isAdmin: payload.isAdmin };
-}
-
-export async function requireAdmin(): Promise<SessionUser> {
-  const u = await requireUser();
-  if (!u.isAdmin) throw new Error("Forbidden");
-  return u;
-}

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { desc } from "drizzle-orm";
 
 export const listUsersFn = createServerFn({ method: "GET" }).handler(async () => {
-  const { requireAdmin } = await import("./auth.functions");
+  const { requireAdmin } = await import("./session.server");
   await requireAdmin();
   const { getDb } = await import("@/db/client.server");
   const { users } = await import("@/db/schema");
