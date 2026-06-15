@@ -18,8 +18,17 @@ const nav: { to: "/admin" | "/admin/products" | "/admin/orders" | "/admin/custom
 
 function AdminLayout() {
   const user = useAuth((s) => s.user);
+  const isLoading = useAuth((s) => s.isLoading);
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-canvas grid place-items-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
 
   if (!user || !user.isAdmin) {
     if (typeof window !== "undefined") {
