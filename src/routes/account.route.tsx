@@ -38,8 +38,8 @@ function AccountLayout() {
             <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
           </div>
           <button
-            onClick={() => {
-              logout();
+            onClick={async () => {
+              await logout();
               navigate({ to: "/" });
             }}
             className="text-xs text-muted-foreground underline hover:text-foreground"

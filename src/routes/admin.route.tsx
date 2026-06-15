@@ -56,7 +56,7 @@ function AdminLayout() {
           <div className="font-medium truncate">{user.name}</div>
           <div className="text-muted-foreground truncate">{user.email}</div>
           <button
-            onClick={() => { logout(); navigate({ to: "/" }); }}
+            onClick={async () => { await logout(); navigate({ to: "/" }); }}
             className="mt-3 flex items-center gap-2 text-muted-foreground hover:text-foreground"
           >
             <LogOut className="size-3.5" /> Sign out
