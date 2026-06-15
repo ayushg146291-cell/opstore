@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMeFn, loginFn, logoutFn, signupFn, type SessionUser } from "../auth/auth.functions";
 
@@ -15,12 +15,6 @@ interface AuthState {
 
 const ME_KEY = ["auth", "me"] as const;
 
-/**
- * Auth hook. Keeps a familiar selector signature so existing call sites work:
- *   const user = useAuth((s) => s.user);
- *   const login = useAuth((s) => s.login);
- * Backed by JWT httpOnly cookie + React Query.
- */
 export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
   const qc = useQueryClient();
   const me = useServerFn(getMeFn);
@@ -34,47 +28,38 @@ export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
     staleTime: 1000 * 60 * 5,
   });
 
-  const loginMut = useMutation({
-    mutationFn: (data: { email: string; password: string }) => loginSrv({ data }),
-    onSuccess: (res) => qc.setQueryData(ME_KEY, { user: res.user }),
-  });
-  const signupMut = useMutation({
-    mutationFn: (data: { email: string; password: string; name: string }) => signupSrv({ data }),
-    onSuccess: (res) => qc.setQueryData(ME_KEY, { user: res.user }),
-  });
-  const logoutMut = useMutation({
-    mutationFn: () => logoutSrv(),
-    onSuccess: () => {
-      qc.setQueryData(ME_KEY, { user: null });
-      qc.removeQueries();
-    },
-  });
-
   const login = useCallback<AuthState["login"]>(
     async (input) => {
       try {
-        await loginMut.mutateAsync(input);
+        const res = await loginSrv({ data: input });
+        qc.setQueryData(ME_KEY, { user: res.user });
         return { ok: true };
       } catch (e) {
         return { ok: false, error: (e as Error).message };
       }
     },
-    [loginMut],
+    [loginSrv, qc],
   );
   const signup = useCallback<AuthState["signup"]>(
     async (input) => {
       try {
-        await signupMut.mutateAsync(input);
+        const res = await signupSrv({ data: input });
+        qc.setQueryData(ME_KEY, { user: res.user });
         return { ok: true };
       } catch (e) {
         return { ok: false, error: (e as Error).message };
       }
     },
-    [signupMut],
+    [signupSrv, qc],
   );
   const logout = useCallback<AuthState["logout"]>(async () => {
-    await logoutMut.mutateAsync();
-  }, [logoutMut]);
+    try {
+      await logoutSrv();
+    } finally {
+      qc.setQueryData(ME_KEY, { user: null });
+      qc.removeQueries();
+    }
+  }, [logoutSrv, qc]);
 
   const user = meQuery.data?.user ?? null;
   const isLoading = meQuery.isLoading;
