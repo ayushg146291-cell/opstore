@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { getMeFn, loginFn, logoutFn, signupFn, type SessionUser } from "../auth/auth.functions";
 
 export type AuthUser = SessionUser & { createdAt?: string };
@@ -63,21 +63,20 @@ function hydrateOnce() {
   return _hydrationPromise;
 }
 
+const identity = <T,>(s: T) => s;
+
 /**
- * useAuth — supports both selector and full-state forms:
+ * useAuth — Zustand-backed, hydrated from JWT cookie on first mount.
  *   const user = useAuth((s) => s.user);
  *   const { user, login, logout } = useAuth();
- * Backed by a single Zustand store, hydrated from JWT cookie on first mount.
  */
-export function useAuth<T = AuthState>(selector?: (s: AuthState) => T): T {
-  // Trigger hydration on first client render — no-op on subsequent calls.
-  const triggered = useRef(false);
-  if (!triggered.current && typeof window !== "undefined") {
-    triggered.current = true;
-    void hydrateOnce();
-  }
+export function useAuth(): AuthState;
+export function useAuth<T>(selector: (s: AuthState) => T): T;
+export function useAuth<T>(selector?: (s: AuthState) => T) {
+  // Trigger one-time hydration on the client.
   useEffect(() => {
     void hydrateOnce();
   }, []);
-  return useAuthStore(selector ?? ((s) => s as unknown as T));
+  return useAuthStore((selector ?? identity) as (s: AuthState) => T);
 }
+
