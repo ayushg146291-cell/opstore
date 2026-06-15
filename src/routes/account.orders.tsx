@@ -10,7 +10,10 @@ export const Route = createFileRoute("/account/orders")({
 
 function Orders() {
   const user = useAuth((s) => s.user)!;
-  const orders = useOrders((s) => s.forUser(user.id, user.email));
+  const allOrders = useOrders((s) => s.orders);
+  const orders = allOrders.filter(
+    (o) => o.userId === user.id || o.email.toLowerCase() === user.email.toLowerCase(),
+  );
 
   return (
     <div className="rounded-lg border border-hairline">
