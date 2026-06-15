@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useOrders } from "@/lib/api/orders";
-import { useAuth } from "@/lib/api/auth";
+import { listUsersFn } from "@/lib/auth/admin.functions";
 import { products } from "@/lib/data/seed";
 import { formatPrice } from "@/lib/format";
 
@@ -10,7 +12,12 @@ export const Route = createFileRoute("/admin/")({
 
 function Dashboard() {
   const orders = useOrders((s) => s.orders);
-  const userCount = useAuth((s) => s.users.length);
+  const listUsers = useServerFn(listUsersFn);
+  const { data: usersList = [] } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => listUsers(),
+  });
+  const userCount = usersList.length;
   const revenue = orders.reduce((n, o) => n + o.total, 0);
   const aov = orders.length ? revenue / orders.length : 0;
 

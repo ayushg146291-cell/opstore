@@ -36,9 +36,9 @@ function AuthPage() {
     if (user) navigate({ to: redirect ?? "/account", replace: true });
   }, [user, redirect, navigate]);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = tab === "login" ? login({ email, password }) : signup({ email, password, name });
+    const res = await (tab === "login" ? login({ email, password }) : signup({ email, password, name }));
     if (!res.ok) toast.error(res.error ?? "Something went wrong");
     else toast.success(tab === "login" ? "Welcome back" : "Account created");
   }
@@ -82,7 +82,7 @@ function AuthPage() {
           </form>
 
           <p className="mt-5 text-center text-[11px] text-muted-foreground">
-            Demo admin: <span className="font-mono">admin@opstore.in / admin</span>
+            Demo admin: <span className="font-mono">admin@opstore.in / admin123</span>
           </p>
           <p className="mt-3 text-center text-xs text-muted-foreground">
             <Link to="/" className="underline">Continue browsing</Link>
