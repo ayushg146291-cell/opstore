@@ -38,9 +38,16 @@ function AuthPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = await (tab === "login" ? login({ email, password }) : signup({ email, password, name }));
-    if (!res.ok) toast.error(res.error ?? "Something went wrong");
-    else toast.success(tab === "login" ? "Welcome back" : "Account created");
+    console.log("[auth] onSubmit fired tab=", tab);
+    try {
+      const res = await (tab === "login" ? login({ email, password }) : signup({ email, password, name }));
+      console.log("[auth] result", res);
+      if (!res.ok) toast.error(res.error ?? "Something went wrong");
+      else toast.success(tab === "login" ? "Welcome back" : "Account created");
+    } catch (err) {
+      console.error("[auth] handler threw", err);
+      toast.error((err as Error).message);
+    }
   }
 
   return (
