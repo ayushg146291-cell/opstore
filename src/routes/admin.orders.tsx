@@ -3,15 +3,15 @@ import { useState } from "react";
 import { useOrders, type OrderStatus } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
 
-const statuses: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
+const statuses: OrderStatus[] = ["placed", "paid", "shipped", "delivered", "cancelled"];
 
 export const Route = createFileRoute("/admin/orders")({
   component: AdminOrders,
 });
 
 function AdminOrders() {
-  const orders = useOrders((s) => s.orders);
-  const setStatus = useOrders((s) => s.setStatus);
+  const orders = useOrders((s) => s.orders, { admin: true });
+  const setStatus = useOrders((s) => s.setStatus, { admin: true });
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
 
   const list = filter === "all" ? orders : orders.filter((o) => o.status === filter);
