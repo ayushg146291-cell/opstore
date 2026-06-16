@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { products } from "@/lib/data/seed";
+import { useQuery } from "@tanstack/react-query";
+import { productsApi } from "@/lib/api/products";
 import { formatPrice } from "@/lib/format";
 
 export const Route = createFileRoute("/admin/products")({
@@ -10,6 +11,10 @@ export const Route = createFileRoute("/admin/products")({
 function AdminProducts() {
   const [q, setQ] = useState("");
   const [aud, setAud] = useState<string>("all");
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: () => productsApi.list(),
+  });
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -17,7 +22,7 @@ function AdminProducts() {
       if (q && !p.name.toLowerCase().includes(q.toLowerCase())) return false;
       return true;
     });
-  }, [q, aud]);
+  }, [q, aud, products]);
 
   return (
     <div className="space-y-6">
