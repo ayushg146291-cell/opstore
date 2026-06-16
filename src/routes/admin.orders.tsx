@@ -54,7 +54,7 @@ function AdminOrders() {
             <tbody className="divide-y divide-hairline">
               {list.map((o) => (
                 <tr key={o.id} className="hover:bg-secondary/30">
-                  <td className="px-5 py-3 font-mono font-medium">{o.id}</td>
+                  <td className="px-5 py-3 font-mono font-medium text-xs">{o.id.slice(0, 8)}</td>
                   <td className="px-5 py-3">
                     <div>{o.address.fullName}</div>
                     <div className="text-xs text-muted-foreground">{o.email}</div>
