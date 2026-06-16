@@ -15,7 +15,7 @@ function AdminCustomers() {
     queryKey: ["admin", "users"],
     queryFn: () => listUsers(),
   });
-  const orders = useOrders((s) => s.orders);
+  const orders = useOrders((s) => s.orders, { admin: true });
 
   return (
     <div className="space-y-6">
