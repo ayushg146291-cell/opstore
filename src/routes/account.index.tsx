@@ -11,21 +11,16 @@ export const Route = createFileRoute("/account/")({
 });
 
 function AccountHome() {
-  const user = useAuth((s) => s.user)!;
-  const allOrders = useOrders((s) => s.orders);
-  const allAddresses = useAddresses((s) => s.addresses);
+  useAuth((s) => s.user);
+  const orders = useOrders((s) => s.orders);
+  const addresses = useAddresses((s) => s.addresses);
   const wishCount = useWishlist((s) => s.ids.length);
-  const orders = allOrders.filter(
-    (o) => o.userId === user.id || o.email.toLowerCase() === user.email.toLowerCase(),
-  );
-  const addrCount = allAddresses.filter((a) => a.userId === user.id).length;
-
 
   return (
     <div className="space-y-8">
       <section className="grid sm:grid-cols-3 gap-4">
         <Stat label="Orders" value={orders.length.toString()} to="/account/orders" />
-        <Stat label="Addresses" value={addrCount.toString()} to="/account/addresses" />
+        <Stat label="Addresses" value={addresses.length.toString()} to="/account/addresses" />
         <Stat label="Wishlist" value={wishCount.toString()} to="/account/wishlist" />
       </section>
 
@@ -48,7 +43,7 @@ function AccountHome() {
                   className="flex items-center justify-between py-4 hover:bg-secondary/50 px-2 -mx-2 rounded-md"
                 >
                   <div className="text-sm">
-                    <div className="font-mono font-medium">{o.id}</div>
+                    <div className="font-mono font-medium text-xs">{o.id.slice(0, 8)}</div>
                     <div className="text-xs text-muted-foreground">
                       {new Date(o.createdAt).toLocaleDateString("en-IN")} · {o.lines.length} item(s)
                     </div>
