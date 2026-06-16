@@ -24,7 +24,7 @@ function OrderDetail() {
     <div className="space-y-6">
       <div className="rounded-lg border border-hairline p-6">
         <span className="eyebrow text-accent">Order</span>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tighter font-mono">{order.id}</h2>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tighter font-mono">{order.id.slice(0, 8)}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           {new Date(order.createdAt).toLocaleString("en-IN")} · <span className="capitalize">{order.status}</span>
         </p>
@@ -35,7 +35,7 @@ function OrderDetail() {
         <ul className="divide-y divide-hairline">
           {order.lines.map((l) => (
             <li key={l.variantId} className="flex gap-4 py-4">
-              <Link to="/p/$slug" params={{ slug: l.productId }} className="size-16 overflow-hidden rounded-md bg-secondary">
+              <Link to="/p/$slug" params={{ slug: l.slug }} className="size-16 overflow-hidden rounded-md bg-secondary">
                 <img src={l.image} alt={l.name} className="size-full object-cover" />
               </Link>
               <div className="flex-1 text-sm">
