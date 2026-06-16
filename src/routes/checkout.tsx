@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { useCart } from "@/lib/api/cart";
-import { products } from "@/lib/data/seed";
-import { useOrders, type Address } from "@/lib/api/orders";
+import { productsApi } from "@/lib/api/products";
+import { useOrders, type Address, type OrderLine } from "@/lib/api/orders";
 import { useAuth } from "@/lib/api/auth";
 import { useAddresses } from "@/lib/api/addresses";
 import { formatPrice, DEFAULT_COUNTRY } from "@/lib/format";
@@ -30,10 +31,15 @@ function CheckoutPage() {
   const user = useAuth((s) => s.user);
   const place = useOrders((s) => s.place);
   const allAddresses = useAddresses((s) => s.addresses);
-  const savedAddresses = user ? allAddresses.filter((a) => a.userId === user.id) : [];
+  const savedAddresses = user ? allAddresses : [];
   const addAddress = useAddresses((s) => s.add);
 
-  const lines: import("@/lib/api/orders").OrderLine[] = items
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: () => productsApi.list(),
+  });
+
+  const lines: OrderLine[] = items
     .map((i) => {
       const p = products.find((x) => x.id === i.productId);
       const v = p?.variants.find((x) => x.id === i.variantId);
@@ -41,6 +47,7 @@ function CheckoutPage() {
       return {
         productId: p.id,
         variantId: v.id,
+        slug: p.slug,
         name: p.name,
         image: p.images[0],
         color: v.color,
@@ -49,7 +56,7 @@ function CheckoutPage() {
         quantity: i.quantity,
       };
     })
-    .filter((x): x is import("@/lib/api/orders").OrderLine => x !== null);
+    .filter((x): x is OrderLine => x !== null);
 
   const subtotal = lines.reduce((n, l) => n + l.price * l.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING ? 0 : 299;
@@ -59,7 +66,16 @@ function CheckoutPage() {
   const [email, setEmail] = useState(user?.email ?? "");
   const [addr, setAddr] = useState<Address>(
     def
-      ? { ...def }
+      ? {
+          fullName: def.fullName,
+          phone: def.phone,
+          line1: def.line1,
+          line2: def.line2,
+          city: def.city,
+          state: def.state,
+          pincode: def.pincode,
+          country: def.country,
+        }
       : {
           fullName: user?.name ?? "",
           phone: "",
@@ -73,6 +89,11 @@ function CheckoutPage() {
   );
   const [payment, setPayment] = useState<"cod" | "upi" | "card">("cod");
   const [saveAddr, setSaveAddr] = useState(true);
+  const [placing, setPlacing] = useState(false);
+
+  if (items.length > 0 && products.length > 0 && lines.length === 0) {
+    // products loaded but none matched — guard
+  }
 
   if (lines.length === 0) {
     return (
@@ -94,22 +115,34 @@ function CheckoutPage() {
     );
   }
 
-  function onPlace(e: React.FormEvent) {
+  async function onPlace(e: React.FormEvent) {
     e.preventDefault();
-    if (user && saveAddr) addAddress(user.id, addr, savedAddresses.length === 0);
-    const order = place({
-      userId: user?.id ?? null,
-      email,
-      lines,
-      subtotal,
-      shipping,
-      total,
-      address: addr,
-      payment,
-    });
-    clear();
-    toast.success(`Order ${order.id} placed`);
-    navigate({ to: "/order/$id", params: { id: order.id } });
+    if (!user) {
+      toast.error("Please sign in to place an order");
+      navigate({ to: "/auth", search: { redirect: "/checkout" } });
+      return;
+    }
+    setPlacing(true);
+    try {
+      if (saveAddr) {
+        await addAddress(user.id, addr, savedAddresses.length === 0);
+      }
+      const order = await place({
+        email,
+        lines,
+        subtotal,
+        shipping,
+        total,
+        address: addr,
+        payment,
+      });
+      clear();
+      toast.success(`Order placed`);
+      navigate({ to: "/order/$id", params: { id: order.id } });
+    } catch (err) {
+      toast.error((err as Error).message || "Could not place order");
+      setPlacing(false);
+    }
   }
 
   return (
@@ -131,7 +164,7 @@ function CheckoutPage() {
                   <Link to="/auth" search={{ redirect: "/checkout" }} className="underline">
                     Sign in
                   </Link>{" "}
-                  to track this order.
+                  to place this order.
                 </p>
               )}
             </section>
@@ -144,7 +177,18 @@ function CheckoutPage() {
                     <button
                       key={s.id}
                       type="button"
-                      onClick={() => setAddr({ ...s })}
+                      onClick={() =>
+                        setAddr({
+                          fullName: s.fullName,
+                          phone: s.phone,
+                          line1: s.line1,
+                          line2: s.line2,
+                          city: s.city,
+                          state: s.state,
+                          pincode: s.pincode,
+                          country: s.country,
+                        })
+                      }
                       className="rounded-full border border-hairline px-4 py-2 text-xs hover:border-foreground"
                     >
                       {s.fullName} · {s.city}
@@ -227,9 +271,10 @@ function CheckoutPage() {
             </div>
             <button
               type="submit"
-              className="mt-6 w-full rounded-full bg-foreground py-4 text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90"
+              disabled={placing}
+              className="mt-6 w-full rounded-full bg-foreground py-4 text-[13px] font-semibold uppercase tracking-widest text-canvas hover:bg-foreground/90 disabled:opacity-60"
             >
-              Place order
+              {placing ? "Placing…" : "Place order"}
             </button>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">Secure checkout · 30-day returns</p>
           </aside>

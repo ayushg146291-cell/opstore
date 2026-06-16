@@ -1,74 +1,90 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { useEffect } from "react";
+import {
+  listMyOrdersFn,
+  listAllOrdersAdminFn,
+  placeOrderFn,
+  setOrderStatusAdminFn,
+  type OrderDTO,
+  type OrderStatusDTO,
+  type PaymentMethodDTO,
+  type OrderLineDTO,
+  type AddressDTO,
+} from "./orders.functions";
 
-export interface OrderLine {
-  productId: string;
-  variantId: string;
-  name: string;
-  image: string;
-  color: string;
-  size: string;
-  price: number;
-  quantity: number;
-}
-
-export interface Address {
-  fullName: string;
-  phone: string;
-  line1: string;
-  line2?: string;
-  city: string;
-  state: string;
-  pincode: string;
-  country: string;
-}
-
-export type OrderStatus = "placed" | "processing" | "shipped" | "delivered" | "cancelled";
-
-export interface Order {
-  id: string;
-  userId: string | null;
-  email: string;
-  lines: OrderLine[];
-  subtotal: number;
-  shipping: number;
-  total: number;
-  address: Address;
-  payment: "cod" | "card" | "upi";
-  status: OrderStatus;
-  createdAt: string;
-}
+export type OrderLine = OrderLineDTO;
+export type Address = AddressDTO;
+export type OrderStatus = OrderStatusDTO;
+export type Order = OrderDTO;
 
 interface OrdersState {
   orders: Order[];
-  place: (o: Omit<Order, "id" | "createdAt" | "status">) => Order;
-  setStatus: (id: string, status: OrderStatus) => void;
-  forUser: (userId: string | null, email?: string) => Order[];
+  hydrated: boolean;
+  hydratedAdmin: boolean;
+  loading: boolean;
+  _setOrders: (o: Order[]) => void;
+  hydrate: (mode: "mine" | "admin") => Promise<void>;
+  place: (input: {
+    email: string;
+    payment: PaymentMethodDTO;
+    subtotal: number;
+    shipping: number;
+    total: number;
+    address: Address;
+    lines: OrderLine[];
+  }) => Promise<Order>;
+  setStatus: (id: string, status: OrderStatus) => Promise<void>;
   get: (id: string) => Order | undefined;
 }
 
-export const useOrders = create<OrdersState>()(
-  persist(
-    (set, get) => ({
-      orders: [],
-      place: (o) => {
-        const order: Order = {
-          ...o,
-          id: `OP${Date.now().toString().slice(-8)}`,
-          status: "placed",
-          createdAt: new Date().toISOString(),
-        };
-        set((s) => ({ orders: [order, ...s.orders] }));
-        return order;
-      },
-      setStatus: (id, status) =>
-        set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, status } : o)) })),
-      forUser: (userId, email) =>
-        get().orders.filter(
-          (o) => (userId && o.userId === userId) || (email && o.email.toLowerCase() === email.toLowerCase()),
-        ),
-      get: (id) => get().orders.find((o) => o.id === id),
-    }),
-    { name: "opstore-orders" },
-  ),
-);
+const useOrdersStore = create<OrdersState>((set, get) => ({
+  orders: [],
+  hydrated: false,
+  hydratedAdmin: false,
+  loading: false,
+  _setOrders: (orders) => set({ orders }),
+  hydrate: async (mode) => {
+    set({ loading: true });
+    try {
+      const rows = mode === "admin" ? await listAllOrdersAdminFn() : await listMyOrdersFn();
+      set({
+        orders: rows,
+        loading: false,
+        hydrated: mode === "mine" ? true : get().hydrated,
+        hydratedAdmin: mode === "admin" ? true : get().hydratedAdmin,
+      });
+    } catch {
+      set({ loading: false });
+    }
+  },
+  place: async (input) => {
+    const order = await placeOrderFn({ data: input });
+    set((s) => ({ orders: [order, ...s.orders] }));
+    return order;
+  },
+  setStatus: async (id, status) => {
+    await setOrderStatusAdminFn({ data: { id, status } });
+    set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, status } : o)) }));
+  },
+  get: (id) => get().orders.find((o) => o.id === id),
+}));
+
+const identity = <T,>(s: T) => s;
+
+/**
+ * useOrders — hydrates current user's orders on first mount.
+ * Pass { admin: true } to hydrate the admin-wide list instead.
+ */
+export function useOrders(): OrdersState;
+export function useOrders<T>(selector: (s: OrdersState) => T, opts?: { admin?: boolean }): T;
+export function useOrders<T>(selector?: (s: OrdersState) => T, opts?: { admin?: boolean }) {
+  useEffect(() => {
+    const s = useOrdersStore.getState();
+    if (opts?.admin) {
+      if (!s.hydratedAdmin) void s.hydrate("admin");
+    } else if (!s.hydrated) {
+      void s.hydrate("mine");
+    }
+  }, [opts?.admin]);
+  return useOrdersStore((selector ?? identity) as (s: OrdersState) => T);
+}

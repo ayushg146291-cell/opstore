@@ -1,21 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useOrders } from "@/lib/api/orders";
 import { listUsersFn } from "@/lib/auth/admin.functions";
-import { products } from "@/lib/data/seed";
+import { useOrders } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
+import { productsApi } from "@/lib/api/products";
 
 export const Route = createFileRoute("/admin/")({
   component: Dashboard,
 });
 
 function Dashboard() {
-  const orders = useOrders((s) => s.orders);
+  const orders = useOrders((s) => s.orders, { admin: true });
   const listUsers = useServerFn(listUsersFn);
   const { data: usersList = [] } = useQuery({
     queryKey: ["admin", "users"],
     queryFn: () => listUsers(),
+  });
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: () => productsApi.list(),
   });
   const userCount = usersList.length;
   const revenue = orders.reduce((n, o) => n + o.total, 0);
@@ -48,7 +52,7 @@ function Dashboard() {
               {orders.slice(0, 6).map((o) => (
                 <li key={o.id} className="flex items-center justify-between px-5 py-3 text-sm">
                   <div>
-                    <div className="font-mono font-medium">{o.id}</div>
+                    <div className="font-mono font-medium text-xs">{o.id.slice(0, 8)}</div>
                     <div className="text-xs text-muted-foreground">{o.email} · <span className="capitalize">{o.status}</span></div>
                   </div>
                   <div className="font-medium">{formatPrice(o.total)}</div>

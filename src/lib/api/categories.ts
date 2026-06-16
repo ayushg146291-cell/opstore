@@ -1,14 +1,15 @@
-import { categories } from "../data/seed";
-import type { Audience } from "../types";
+import type { Audience, Category } from "../types";
+import { listCategoriesFn, listCategoriesByAudienceFn } from "./categories.functions";
 
 export const categoriesApi = {
-  async listAll() {
-    return categories;
+  async listAll(): Promise<Category[]> {
+    return await listCategoriesFn();
   },
-  async listByAudience(audience: Audience) {
-    return categories.filter((c) => c.audience === audience);
+  async listByAudience(audience: Audience): Promise<Category[]> {
+    return await listCategoriesByAudienceFn({ data: { audience } });
   },
-  async get(audience: Audience, slug: string) {
-    return categories.find((c) => c.audience === audience && c.slug === slug) ?? null;
+  async get(audience: Audience, slug: string): Promise<Category | null> {
+    const all = await listCategoriesByAudienceFn({ data: { audience } });
+    return all.find((c) => c.slug === slug) ?? null;
   },
 };

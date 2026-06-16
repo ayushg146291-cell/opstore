@@ -41,7 +41,7 @@ function OrderPage() {
           <span className="eyebrow text-accent mt-4 block">Confirmed</span>
           <h1 className="mt-3 text-3xl font-semibold tracking-tighter">Thank you for your order</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Order <span className="font-mono font-medium text-foreground">{order.id}</span> — a confirmation
+            Order <span className="font-mono font-medium text-foreground">{order.id.slice(0, 8)}</span> — a confirmation
             has been sent to {order.email}.
           </p>
         </div>

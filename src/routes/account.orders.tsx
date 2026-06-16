@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useAuth } from "@/lib/api/auth";
 import { useOrders } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
 
@@ -9,18 +8,17 @@ export const Route = createFileRoute("/account/orders")({
 });
 
 function Orders() {
-  const user = useAuth((s) => s.user)!;
-  const allOrders = useOrders((s) => s.orders);
-  const orders = allOrders.filter(
-    (o) => o.userId === user.id || o.email.toLowerCase() === user.email.toLowerCase(),
-  );
+  const orders = useOrders((s) => s.orders);
+  const loading = useOrders((s) => s.loading);
 
   return (
     <div className="rounded-lg border border-hairline">
       <header className="border-b border-hairline px-6 py-4">
         <h2 className="text-sm font-semibold">Your orders</h2>
       </header>
-      {orders.length === 0 ? (
+      {loading && orders.length === 0 ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">Loading…</p>
+      ) : orders.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">No orders yet.</p>
       ) : (
         <ul className="divide-y divide-hairline">
@@ -39,7 +37,7 @@ function Orders() {
                   ))}
                 </div>
                 <div className="flex-1 text-sm">
-                  <div className="font-mono font-medium">{o.id}</div>
+                  <div className="font-mono font-medium text-xs">{o.id.slice(0, 8)}</div>
                   <div className="text-xs text-muted-foreground">
                     {new Date(o.createdAt).toLocaleDateString("en-IN")} · {o.lines.length} item(s) · {o.status}
                   </div>

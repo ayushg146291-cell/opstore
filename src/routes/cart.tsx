@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Minus, Plus, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { Price } from "@/components/store/Price";
 import { useCart } from "@/lib/api/cart";
-import { products } from "@/lib/data/seed";
+import { productsApi } from "@/lib/api/products";
 import { formatPrice } from "@/lib/format";
+import type { Product } from "@/lib/types";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -24,6 +26,10 @@ function CartPage() {
   const items = useCart((s) => s.items);
   const remove = useCart((s) => s.remove);
   const setQty = useCart((s) => s.setQty);
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: () => productsApi.list(),
+  });
 
   const lines = items
     .map((item) => {
@@ -34,8 +40,8 @@ function CartPage() {
     })
     .filter(Boolean) as {
     item: (typeof items)[number];
-    product: (typeof products)[number];
-    variant: (typeof products)[number]["variants"][number];
+    product: Product;
+    variant: Product["variants"][number];
     line: number;
   }[];
 

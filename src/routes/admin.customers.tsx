@@ -15,7 +15,7 @@ function AdminCustomers() {
     queryKey: ["admin", "users"],
     queryFn: () => listUsers(),
   });
-  const orders = useOrders((s) => s.orders);
+  const orders = useOrders((s) => s.orders, { admin: true });
 
   return (
     <div className="space-y-6">
@@ -37,7 +37,7 @@ function AdminCustomers() {
           </thead>
           <tbody className="divide-y divide-hairline">
             {users.map((u) => {
-              const mine = orders.filter((o) => o.userId === u.id || o.email.toLowerCase() === u.email.toLowerCase());
+              const mine = orders.filter((o) => o.userId === u.id);
               const ltv = mine.reduce((n, o) => n + o.total, 0);
               return (
                 <tr key={u.id} className="hover:bg-secondary/30">

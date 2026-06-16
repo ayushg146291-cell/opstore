@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ProductCard } from "@/components/store/ProductCard";
 import { useWishlist } from "@/lib/api/cart";
-import { products } from "@/lib/data/seed";
+import { productsApi } from "@/lib/api/products";
 
 export const Route = createFileRoute("/account/wishlist")({
   head: () => ({ meta: [{ title: "Wishlist — OPstore" }, { name: "robots", content: "noindex" }] }),
@@ -10,6 +11,10 @@ export const Route = createFileRoute("/account/wishlist")({
 
 function Wishlist() {
   const ids = useWishlist((s) => s.ids);
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: () => productsApi.list(),
+  });
   const items = products.filter((p) => ids.includes(p.id));
 
   if (items.length === 0) {

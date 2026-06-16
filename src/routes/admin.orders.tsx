@@ -3,15 +3,15 @@ import { useState } from "react";
 import { useOrders, type OrderStatus } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
 
-const statuses: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
+const statuses: OrderStatus[] = ["placed", "paid", "shipped", "delivered", "cancelled"];
 
 export const Route = createFileRoute("/admin/orders")({
   component: AdminOrders,
 });
 
 function AdminOrders() {
-  const orders = useOrders((s) => s.orders);
-  const setStatus = useOrders((s) => s.setStatus);
+  const orders = useOrders((s) => s.orders, { admin: true });
+  const setStatus = useOrders((s) => s.setStatus, { admin: true });
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
 
   const list = filter === "all" ? orders : orders.filter((o) => o.status === filter);
@@ -54,7 +54,7 @@ function AdminOrders() {
             <tbody className="divide-y divide-hairline">
               {list.map((o) => (
                 <tr key={o.id} className="hover:bg-secondary/30">
-                  <td className="px-5 py-3 font-mono font-medium">{o.id}</td>
+                  <td className="px-5 py-3 font-mono font-medium text-xs">{o.id.slice(0, 8)}</td>
                   <td className="px-5 py-3">
                     <div>{o.address.fullName}</div>
                     <div className="text-xs text-muted-foreground">{o.email}</div>
@@ -66,7 +66,7 @@ function AdminOrders() {
                   <td className="px-5 py-3">
                     <select
                       value={o.status}
-                      onChange={(e) => setStatus(o.id, e.target.value as OrderStatus)}
+                      onChange={(e) => void setStatus(o.id, e.target.value as OrderStatus)}
                       className="rounded-full border border-hairline bg-canvas px-3 py-1 text-xs capitalize"
                     >
                       {statuses.map((s) => (

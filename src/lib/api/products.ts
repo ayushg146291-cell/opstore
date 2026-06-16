@@ -1,32 +1,30 @@
-import { products } from "../data/seed";
 import type { Product, Audience } from "../types";
+import {
+  listProductsFn,
+  getProductBySlugFn,
+  relatedProductsFn,
+  searchProductsFn,
+  featuredProductsFn,
+  newArrivalsFn,
+} from "./products.functions";
 
 export const productsApi = {
-  async list(opts?: { audience?: Audience; category?: string; limit?: number }) {
-    let r: Product[] = products;
-    if (opts?.audience) r = r.filter((p) => p.audience === opts.audience);
-    if (opts?.category) r = r.filter((p) => p.category === opts.category);
-    if (opts?.limit) r = r.slice(0, opts.limit);
-    return r;
+  async list(opts?: { audience?: Audience; category?: string; limit?: number }): Promise<Product[]> {
+    return await listProductsFn({ data: opts ?? {} });
   },
-  async getBySlug(slug: string) {
-    return products.find((p) => p.slug === slug) ?? null;
+  async getBySlug(slug: string): Promise<Product | null> {
+    return await getProductBySlugFn({ data: { slug } });
   },
-  async featured(limit = 8) {
-    return products.filter((p) => p.badges?.includes("bestseller") || p.badges?.includes("new")).slice(0, limit);
+  async featured(limit = 8): Promise<Product[]> {
+    return await featuredProductsFn({ data: { limit } });
   },
-  async newArrivals(limit = 8) {
-    return products.filter((p) => p.badges?.includes("new")).slice(0, limit);
+  async newArrivals(limit = 8): Promise<Product[]> {
+    return await newArrivalsFn({ data: { limit } });
   },
-  async related(productId: string, limit = 4) {
-    const product = products.find((p) => p.id === productId);
-    if (!product) return [];
-    return products
-      .filter((p) => p.id !== productId && p.audience === product.audience && p.category === product.category)
-      .slice(0, limit);
+  async related(productId: string, limit = 4): Promise<Product[]> {
+    return await relatedProductsFn({ data: { productId, limit } });
   },
-  async search(query: string) {
-    const q = query.toLowerCase();
-    return products.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+  async search(query: string): Promise<Product[]> {
+    return await searchProductsFn({ data: { q: query } });
   },
 };
