@@ -66,7 +66,7 @@ function AdminOrders() {
                   <td className="px-5 py-3">
                     <select
                       value={o.status}
-                      onChange={(e) => setStatus(o.id, e.target.value as OrderStatus)}
+                      onChange={(e) => void setStatus(o.id, e.target.value as OrderStatus)}
                       className="rounded-full border border-hairline bg-canvas px-3 py-1 text-xs capitalize"
                     >
                       {statuses.map((s) => (
