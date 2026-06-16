@@ -24,21 +24,28 @@ const empty: Address = {
 
 function AddressesPage() {
   const user = useAuth((s) => s.user)!;
-  const allAddresses = useAddresses((s) => s.addresses);
-  const addresses = allAddresses.filter((a) => a.userId === user.id);
+  const addresses = useAddresses((s) => s.addresses);
   const add = useAddresses((s) => s.add);
   const remove = useAddresses((s) => s.remove);
   const setDefault = useAddresses((s) => s.setDefault);
 
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Address>(empty);
+  const [saving, setSaving] = useState(false);
 
-  function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault();
-    add(user.id, draft, addresses.length === 0);
-    setDraft(empty);
-    setAdding(false);
-    toast.success("Address saved");
+    setSaving(true);
+    try {
+      await add(user.id, draft, addresses.length === 0);
+      setDraft(empty);
+      setAdding(false);
+      toast.success("Address saved");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -72,7 +79,7 @@ function AddressesPage() {
                 )}
               </div>
               <button
-                onClick={() => remove(a.id)}
+                onClick={() => void remove(a.id)}
                 className="text-xs text-muted-foreground hover:text-destructive"
               >
                 Remove
@@ -85,7 +92,7 @@ function AddressesPage() {
             </p>
             {!a.isDefault && (
               <button
-                onClick={() => setDefault(user.id, a.id)}
+                onClick={() => void setDefault(user.id, a.id)}
                 className="mt-3 text-xs underline text-muted-foreground hover:text-foreground"
               >
                 Set as default
@@ -109,7 +116,9 @@ function AddressesPage() {
             <I label="Country" value={draft.country} onChange={(v) => setDraft({ ...draft, country: v })} />
           </div>
           <div className="flex gap-2 pt-2">
-            <button type="submit" className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium text-canvas">Save</button>
+            <button type="submit" disabled={saving} className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium text-canvas disabled:opacity-60">
+              {saving ? "Saving…" : "Save"}
+            </button>
             <button type="button" onClick={() => { setAdding(false); setDraft(empty); }} className="rounded-full border border-hairline px-5 py-2.5 text-xs">Cancel</button>
           </div>
         </form>
