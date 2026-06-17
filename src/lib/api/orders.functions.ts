@@ -133,7 +133,37 @@ export const placeOrderFn = createServerFn({ method: "POST" })
         items: data.lines,
       })
       .returning();
-    return rowToOrder(row);
+    const order = rowToOrder(row);
+
+    // Best-effort email — don't fail the order if SMTP errors
+    try {
+      const { sendEmail, renderOrderConfirmation, renderAdminNewOrder } = await import(
+        "../email/mailer.server"
+      );
+      await sendEmail({
+        to: data.email,
+        subject: `Order confirmed · #${order.id.slice(0, 8).toUpperCase()}`,
+        html: renderOrderConfirmation(order),
+      });
+      const adminTo = process.env.EMAIL_USER;
+      if (adminTo) {
+        await sendEmail({
+          to: adminTo,
+          subject: `New order · ${order.address.fullName} · ₹${order.total}`,
+          html: renderAdminNewOrder({
+            id: order.id,
+            total: order.total,
+            payment: order.payment,
+            email: order.email,
+            address: { fullName: order.address.fullName, phone: order.address.phone },
+          }),
+        });
+      }
+    } catch (err) {
+      console.error("[order email] failed", err);
+    }
+
+    return order;
   });
 
 export const listMyOrdersFn = createServerFn({ method: "GET" }).handler(async (): Promise<OrderDTO[]> => {
