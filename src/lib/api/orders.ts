@@ -25,13 +25,9 @@ interface OrdersState {
   _setOrders: (o: Order[]) => void;
   hydrate: (mode: "mine" | "admin") => Promise<void>;
   place: (input: {
-    email: string;
     payment: PaymentMethodDTO;
-    subtotal: number;
-    shipping: number;
-    total: number;
     address: Address;
-    lines: OrderLine[];
+    lines: { productId: string; variantId: string; quantity: number }[];
   }) => Promise<Order>;
   setStatus: (id: string, status: OrderStatus) => Promise<void>;
   get: (id: string) => Order | undefined;

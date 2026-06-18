@@ -128,11 +128,11 @@ function CheckoutPage() {
         await addAddress(user.id, addr, savedAddresses.length === 0);
       }
       const order = await place({
-        email,
-        lines,
-        subtotal,
-        shipping,
-        total,
+        lines: lines.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.quantity,
+        })),
         address: addr,
         payment,
       });

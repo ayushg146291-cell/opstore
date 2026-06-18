@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
+
+const FREE_SHIPPING_THRESHOLD = 4999;
+const SHIPPING_FEE = 299;
 
 export interface OrderLineDTO {
   productId: string;
@@ -43,36 +46,27 @@ export interface OrderDTO {
 }
 
 const placeSchema = z.object({
-  email: z.string().email(),
   payment: z.enum(["cod", "upi", "card"]),
-  subtotal: z.number().int().nonnegative(),
-  shipping: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
   address: z.object({
-    fullName: z.string().min(1),
-    phone: z.string().min(1),
-    line1: z.string().min(1),
-    line2: z.string().optional(),
-    city: z.string().min(1),
-    state: z.string().min(1),
-    pincode: z.string().min(1),
-    country: z.string().min(1),
+    fullName: z.string().min(1).max(120),
+    phone: z.string().min(1).max(40),
+    line1: z.string().min(1).max(200),
+    line2: z.string().max(200).optional(),
+    city: z.string().min(1).max(80),
+    state: z.string().min(1).max(80),
+    pincode: z.string().min(1).max(20),
+    country: z.string().min(1).max(80),
   }),
   lines: z
     .array(
       z.object({
-        productId: z.string(),
-        variantId: z.string(),
-        slug: z.string(),
-        name: z.string(),
-        image: z.string(),
-        color: z.string(),
-        size: z.string(),
-        price: z.number().int().nonnegative(),
-        quantity: z.number().int().positive(),
+        productId: z.string().uuid(),
+        variantId: z.string().min(1),
+        quantity: z.number().int().positive().max(99),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 
 function rowToOrder(r: any): OrderDTO {
@@ -117,20 +111,59 @@ export const placeOrderFn = createServerFn({ method: "POST" })
     const { requireUser } = await import("../auth/session.server");
     const me = await requireUser();
     const { getDb } = await import("@/db/client.server");
-    const { orders } = await import("@/db/schema");
+    const { orders, products } = await import("@/db/schema");
     const db = getDb();
+
+    // Server-side price lookup — never trust client-supplied prices.
+    const ids = Array.from(new Set(data.lines.map((l) => l.productId)));
+    const productRows = await db
+      .select({
+        id: products.id,
+        slug: products.slug,
+        name: products.name,
+        price: products.price,
+        images: products.images,
+        variants: products.variants,
+      })
+      .from(products)
+      .where(inArray(products.id, ids));
+    const byId = new Map(productRows.map((p) => [p.id, p]));
+
+    const serverLines = data.lines.map((l) => {
+      const p = byId.get(l.productId);
+      if (!p) throw new Error("Invalid product in cart");
+      const variant = (p.variants ?? []).find((v) => v.id === l.variantId);
+      if (!variant) throw new Error("Invalid variant in cart");
+      return {
+        productId: p.id,
+        variantId: variant.id,
+        slug: p.slug,
+        name: p.name,
+        image: (p.images ?? [])[0] ?? "",
+        color: variant.color,
+        size: variant.size,
+        price: p.price, // authoritative price
+        quantity: l.quantity,
+      };
+    });
+
+    const subtotal = serverLines.reduce((s, l) => s + l.price * l.quantity, 0);
+    const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+    const total = subtotal + shipping;
+
     const [row] = await db
       .insert(orders)
       .values({
         userId: me.id,
         status: "placed",
         paymentMethod: data.payment,
-        subtotal: data.subtotal,
-        shipping: data.shipping,
-        total: data.total,
+        subtotal,
+        shipping,
+        total,
         currency: "INR",
-        shippingAddress: { ...data.address, email: data.email },
-        items: data.lines,
+        // Email is taken from the verified session, never from the client.
+        shippingAddress: { ...data.address, email: me.email },
+        items: serverLines,
       })
       .returning();
     const order = rowToOrder(row);
@@ -141,7 +174,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
         "../email/mailer.server"
       );
       await sendEmail({
-        to: data.email,
+        to: me.email,
         subject: `Order confirmed · #${order.id.slice(0, 8).toUpperCase()}`,
         html: renderOrderConfirmation(order),
       });
@@ -165,6 +198,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
 
     return order;
   });
+
 
 export const listMyOrdersFn = createServerFn({ method: "GET" }).handler(async (): Promise<OrderDTO[]> => {
   const { requireUser } = await import("../auth/session.server");
