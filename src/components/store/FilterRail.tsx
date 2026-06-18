@@ -144,6 +144,7 @@ export function FilterRail({
             <input
               type="number"
               placeholder="Min"
+              aria-label="Minimum price"
               value={filters.min ?? ""}
               onChange={(e) =>
                 onChange({ ...filters, min: e.target.value ? Number(e.target.value) : undefined })
@@ -154,6 +155,7 @@ export function FilterRail({
             <input
               type="number"
               placeholder="Max"
+              aria-label="Maximum price"
               value={filters.max ?? ""}
               onChange={(e) =>
                 onChange({ ...filters, max: e.target.value ? Number(e.target.value) : undefined })

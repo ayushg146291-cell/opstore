@@ -22,8 +22,35 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Premium, considered fashion built to last. Shop Women, Men, and Kids collections at OPstore." },
       { property: "og:title", content: "OPstore — Considered fashion" },
       { property: "og:description", content: "Premium, considered fashion built to last." },
+      { property: "og:url", content: "https://opstore.lovable.app/" },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [{ rel: "canonical", href: "https://opstore.lovable.app/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "OPstore",
+          url: "https://opstore.lovable.app/",
+          description: "Premium, considered fashion built to last — women, men, and kids.",
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "OPstore",
+          url: "https://opstore.lovable.app/",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://opstore.lovable.app/search?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
+        }),
+      },
+    ],
   }),
   loader: ({ context }) => {
     context.queryClient.ensureQueryData(featuredQO);
@@ -36,16 +63,19 @@ const audienceTiles = [
   {
     audience: "women" as const,
     label: "Women",
+    alt: "Women's collection — OPstore",
     image: "https://images.unsplash.com/photo-1495385794356-15371f348c31?auto=format&fit=crop&w=900&q=80",
   },
   {
     audience: "men" as const,
     label: "Men",
+    alt: "Men's collection — OPstore",
     image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=900&q=80",
   },
   {
     audience: "kids" as const,
     label: "Kids",
+    alt: "Kids' collection — OPstore",
     image: "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=900&q=80",
   },
 ];
