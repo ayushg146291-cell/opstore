@@ -111,20 +111,59 @@ export const placeOrderFn = createServerFn({ method: "POST" })
     const { requireUser } = await import("../auth/session.server");
     const me = await requireUser();
     const { getDb } = await import("@/db/client.server");
-    const { orders } = await import("@/db/schema");
+    const { orders, products } = await import("@/db/schema");
     const db = getDb();
+
+    // Server-side price lookup — never trust client-supplied prices.
+    const ids = Array.from(new Set(data.lines.map((l) => l.productId)));
+    const productRows = await db
+      .select({
+        id: products.id,
+        slug: products.slug,
+        name: products.name,
+        price: products.price,
+        images: products.images,
+        variants: products.variants,
+      })
+      .from(products)
+      .where(inArray(products.id, ids));
+    const byId = new Map(productRows.map((p) => [p.id, p]));
+
+    const serverLines = data.lines.map((l) => {
+      const p = byId.get(l.productId);
+      if (!p) throw new Error("Invalid product in cart");
+      const variant = (p.variants ?? []).find((v) => v.id === l.variantId);
+      if (!variant) throw new Error("Invalid variant in cart");
+      return {
+        productId: p.id,
+        variantId: variant.id,
+        slug: p.slug,
+        name: p.name,
+        image: (p.images ?? [])[0] ?? "",
+        color: variant.color,
+        size: variant.size,
+        price: p.price, // authoritative price
+        quantity: l.quantity,
+      };
+    });
+
+    const subtotal = serverLines.reduce((s, l) => s + l.price * l.quantity, 0);
+    const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+    const total = subtotal + shipping;
+
     const [row] = await db
       .insert(orders)
       .values({
         userId: me.id,
         status: "placed",
         paymentMethod: data.payment,
-        subtotal: data.subtotal,
-        shipping: data.shipping,
-        total: data.total,
+        subtotal,
+        shipping,
+        total,
         currency: "INR",
-        shippingAddress: { ...data.address, email: data.email },
-        items: data.lines,
+        // Email is taken from the verified session, never from the client.
+        shippingAddress: { ...data.address, email: me.email },
+        items: serverLines,
       })
       .returning();
     const order = rowToOrder(row);
@@ -135,7 +174,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
         "../email/mailer.server"
       );
       await sendEmail({
-        to: data.email,
+        to: me.email,
         subject: `Order confirmed · #${order.id.slice(0, 8).toUpperCase()}`,
         html: renderOrderConfirmation(order),
       });
@@ -159,6 +198,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
 
     return order;
   });
+
 
 export const listMyOrdersFn = createServerFn({ method: "GET" }).handler(async (): Promise<OrderDTO[]> => {
   const { requireUser } = await import("../auth/session.server");
