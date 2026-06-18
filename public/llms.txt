@@ -1,0 +1,23 @@
+# OPstore
+
+> OPstore is an India-based premium fashion house — considered, slow-wardrobe pieces for women, men, and kids in linen, wool, and leather.
+
+OPstore sells curated apparel and accessories online, ships across India, and runs an editorial journal. The site is built around three audience-led collections and a small set of informational pages.
+
+## Pages
+
+- [Home](/): Featured pieces, new arrivals, and the seasonal hero.
+- [Women's collection](/c/women): The women's catalogue with filters and sorting.
+- [Men's collection](/c/men): The men's catalogue with filters and sorting.
+- [Kids' collection](/c/kids): The kids' catalogue with filters and sorting.
+- [Search](/search): Search the full OPstore catalogue.
+- [Journal](/blog): Editorial features and atelier stories.
+- [Our story](/pages/about): About OPstore, our ateliers, and how we work.
+- [Contact](/pages/contact): How to reach the OPstore team in Mumbai.
+- [Shipping](/pages/shipping): Shipping options and timelines across India.
+- [Returns & refunds](/pages/refunds): 30-day return policy and pickup details.
+
+## Optional
+
+- [Privacy policy](/pages/privacy)
+- [Terms of service](/pages/terms)

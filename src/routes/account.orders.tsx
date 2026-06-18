@@ -3,7 +3,13 @@ import { useOrders } from "@/lib/api/orders";
 import { formatPrice } from "@/lib/format";
 
 export const Route = createFileRoute("/account/orders")({
-  head: () => ({ meta: [{ title: "Orders — OPstore" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Orders — OPstore" },
+      { name: "description", content: "Your OPstore order history — track shipments, view receipts, and reorder favourite pieces." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Orders,
 });
 

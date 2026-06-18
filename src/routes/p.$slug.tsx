@@ -38,16 +38,41 @@ export const Route = createFileRoute("/p/$slug")({
     const title = p ? `${p.name} — OPstore` : "Product — OPstore";
     const desc = p?.description ?? "";
     const img = p?.images[0];
+    const url = `https://opstore.lovable.app/p/${params.slug}`;
     return {
       meta: [
         { title },
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
+        { property: "og:type", content: "product" },
         ...(img ? [{ property: "og:image", content: img }, { name: "twitter:image", content: img }] : []),
-        { property: "og:url", content: `/p/${params.slug}` },
+        { property: "og:url", content: url },
       ],
-      links: [{ rel: "canonical", href: `/p/${params.slug}` }],
+      links: [{ rel: "canonical", href: url }],
+      scripts: p
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                name: p.name,
+                description: p.description,
+                image: p.images,
+                sku: p.id,
+                brand: { "@type": "Brand", name: "OPstore" },
+                offers: {
+                  "@type": "Offer",
+                  url,
+                  priceCurrency: "INR",
+                  price: p.price,
+                  availability: "https://schema.org/InStock",
+                },
+              }),
+            },
+          ]
+        : undefined,
     };
   },
   component: PDP,

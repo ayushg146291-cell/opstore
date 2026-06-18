@@ -13,11 +13,19 @@ const titles: Record<string, { title: string; description: string }> = {
 export const Route = createFileRoute("/pages/$slug")({
   head: ({ params }) => {
     const t = titles[params.slug];
+    const title = t ? `${t.title} — OPstore` : "OPstore";
+    const description = t?.description ?? "Information about OPstore — premium considered fashion shipped across India.";
+    const url = `https://opstore.lovable.app/pages/${params.slug}`;
     return {
       meta: [
-        { title: t ? `${t.title} — OPstore` : "OPstore" },
-        { name: "description", content: t?.description ?? "OPstore" },
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { property: "og:type", content: "article" },
       ],
+      links: [{ rel: "canonical", href: url }],
     };
   },
   component: () => {

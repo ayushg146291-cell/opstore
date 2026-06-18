@@ -46,18 +46,36 @@ export const Route = createFileRoute("/c/$audience")({
       context.queryClient.ensureQueryData(catsQO(audience)),
     ]);
   },
-  head: ({ params }) => ({
-    meta: [
-      { title: `${cap(params.audience)} — OPstore` },
-      {
-        name: "description",
-        content: `Shop the ${params.audience} collection at OPstore — premium, considered fashion shipped across India.`,
-      },
-      { property: "og:title", content: `${cap(params.audience)} — OPstore` },
-      { property: "og:description", content: `Shop the ${params.audience} collection at OPstore.` },
-    ],
-    links: [{ rel: "canonical", href: `/c/${params.audience}` }],
-  }),
+  head: ({ params }) => {
+    const url = `https://opstore.lovable.app/c/${params.audience}`;
+    const audienceName = `${cap(params.audience)}'s Collection`;
+    return {
+      meta: [
+        { title: `${audienceName} — OPstore` },
+        {
+          name: "description",
+          content: `Shop the ${params.audience} collection at OPstore — premium, considered fashion shipped across India.`,
+        },
+        { property: "og:title", content: `${audienceName} — OPstore` },
+        { property: "og:description", content: `Shop the ${params.audience} collection at OPstore.` },
+        { property: "og:url", content: url },
+        { property: "og:type", content: "website" },
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: `${audienceName} — OPstore`,
+            url,
+            description: `OPstore ${params.audience} collection — premium, considered fashion.`,
+          }),
+        },
+      ],
+    };
+  },
   component: PLP,
   notFoundComponent: () => (
     <div className="p-16 text-center text-sm text-muted-foreground">Collection not found.</div>
@@ -95,7 +113,7 @@ function PLP() {
           <div>
             <span className="eyebrow text-accent">Collection</span>
             <h1 className="mt-2 text-4xl md:text-5xl font-semibold tracking-tighter capitalize">
-              {audience}
+              {audience}'s Collection
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               {filtered.length} {filtered.length === 1 ? "piece" : "pieces"}

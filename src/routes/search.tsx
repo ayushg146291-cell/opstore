@@ -37,6 +37,7 @@ export const Route = createFileRoute("/search")({
       { name: "description", content: "Search the OPstore collection of premium fashion for women, men and kids." },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "canonical", href: "https://opstore.lovable.app/search" }],
   }),
   component: SearchPage,
 });
@@ -69,15 +70,19 @@ function SearchPage() {
       <main className="mx-auto max-w-7xl px-6 py-10">
         <header className="mb-10 border-b border-hairline pb-6">
           <span className="eyebrow text-accent">Search</span>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tighter">Search our collection</h1>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               navigate({ search: { ...search, q: draft || undefined }, replace: true });
             }}
-            className="mt-3 flex items-center gap-3 rounded-full border border-hairline bg-surface px-5 py-3 focus-within:border-foreground"
+            className="mt-4 flex items-center gap-3 rounded-full border border-hairline bg-surface px-5 py-3 focus-within:border-foreground"
           >
             <SearchIcon className="size-4 text-muted-foreground" />
+            <label htmlFor="site-search-input" className="sr-only">Search the OPstore collection</label>
             <input
+              id="site-search-input"
+              aria-label="Search the OPstore collection"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Search for dresses, denim, sneakers…"

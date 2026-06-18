@@ -32,8 +32,11 @@ export function StoreFooter() {
             <h4 className="eyebrow mb-5">Newsletter</h4>
             <p className="text-sm text-muted-foreground mb-4">Quiet updates, never spam.</p>
             <form className="flex border-b border-foreground/60 focus-within:border-accent transition-colors">
+              <label htmlFor="footer-newsletter-email" className="sr-only">Email address for newsletter</label>
               <input
+                id="footer-newsletter-email"
                 type="email"
+                aria-label="Email address for newsletter"
                 placeholder="Email address"
                 className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground"
               />

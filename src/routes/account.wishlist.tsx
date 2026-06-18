@@ -5,7 +5,13 @@ import { useWishlist } from "@/lib/api/cart";
 import { productsApi } from "@/lib/api/products";
 
 export const Route = createFileRoute("/account/wishlist")({
-  head: () => ({ meta: [{ title: "Wishlist — OPstore" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Wishlist — OPstore" },
+      { name: "description", content: "Pieces you've saved on OPstore — return any time to add them to your bag." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: Wishlist,
 });
 
