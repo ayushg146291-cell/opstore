@@ -113,7 +113,7 @@ function PLP() {
           <div>
             <span className="eyebrow text-accent">Collection</span>
             <h1 className="mt-2 text-4xl md:text-5xl font-semibold tracking-tighter capitalize">
-              {audience}
+              {audience}'s Collection
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               {filtered.length} {filtered.length === 1 ? "piece" : "pieces"}
