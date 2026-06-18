@@ -140,7 +140,7 @@ function Home() {
               params={{ audience: t.audience }}
               className="group relative overflow-hidden rounded-lg bg-secondary aspect-[4/5]"
             >
-              <img src={t.image} alt={t.label} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+              <img src={t.image} alt={t.alt} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
               <div className="absolute inset-0 bg-linear-to-t from-foreground/40 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 flex items-end justify-between">
                 <h3 className="text-2xl font-semibold tracking-tight text-canvas">{t.label}</h3>
