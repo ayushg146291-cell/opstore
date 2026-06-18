@@ -37,6 +37,24 @@ function formatINR(n: number) {
   return `₹${n.toLocaleString("en-IN")}`;
 }
 
+/** Escape user-supplied text before embedding in HTML email templates. */
+function esc(v: unknown): string {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Allow only http(s) image URLs; otherwise fall back to a blank pixel. */
+function safeImg(url: unknown): string {
+  const s = String(url ?? "");
+  return /^https?:\/\//i.test(s)
+    ? s.replace(/"/g, "%22")
+    : "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+}
+
 export function renderOrderConfirmation(order: {
   id: string;
   total: number;
@@ -51,9 +69,9 @@ export function renderOrderConfirmation(order: {
       (l) => `
       <tr>
         <td style="padding:12px;border-bottom:1px solid #eee">
-          <img src="${l.image}" width="56" height="56" style="border-radius:6px;object-fit:cover;vertical-align:middle" />
-          &nbsp;<strong>${l.name}</strong>
-          <div style="color:#888;font-size:12px">${l.size} · ${l.color} · Qty ${l.quantity}</div>
+          <img src="${safeImg(l.image)}" width="56" height="56" style="border-radius:6px;object-fit:cover;vertical-align:middle" />
+          &nbsp;<strong>${esc(l.name)}</strong>
+          <div style="color:#888;font-size:12px">${esc(l.size)} · ${esc(l.color)} · Qty ${esc(l.quantity)}</div>
         </td>
         <td style="padding:12px;border-bottom:1px solid #eee;text-align:right">${formatINR(l.price * l.quantity)}</td>
       </tr>`,
@@ -63,7 +81,7 @@ export function renderOrderConfirmation(order: {
   return `
   <div style="font-family:Inter,Arial,sans-serif;max-width:640px;margin:0 auto;color:#111">
     <h1 style="font-weight:600;letter-spacing:-0.02em">Thanks for your order</h1>
-    <p style="color:#555">Order <strong>#${order.id.slice(0, 8).toUpperCase()}</strong> — payment: ${order.payment.toUpperCase()}</p>
+    <p style="color:#555">Order <strong>#${esc(order.id.slice(0, 8).toUpperCase())}</strong> — payment: ${esc(order.payment.toUpperCase())}</p>
     <table style="width:100%;border-collapse:collapse;margin-top:16px">${rows}</table>
     <table style="width:100%;margin-top:16px;font-size:14px">
       <tr><td>Subtotal</td><td style="text-align:right">${formatINR(order.subtotal)}</td></tr>
@@ -72,10 +90,10 @@ export function renderOrderConfirmation(order: {
     </table>
     <h3 style="margin-top:24px">Shipping to</h3>
     <p style="color:#555;line-height:1.5">
-      ${a.fullName}<br/>
-      ${a.line1}${a.line2 ? `, ${a.line2}` : ""}<br/>
-      ${a.city}, ${a.state} ${a.pincode}<br/>
-      ${a.country}
+      ${esc(a.fullName)}<br/>
+      ${esc(a.line1)}${a.line2 ? `, ${esc(a.line2)}` : ""}<br/>
+      ${esc(a.city)}, ${esc(a.state)} ${esc(a.pincode)}<br/>
+      ${esc(a.country)}
     </p>
     <p style="margin-top:32px;color:#888;font-size:12px">OPstore · We'll email tracking details when your order ships.</p>
   </div>`;
@@ -91,7 +109,7 @@ export function renderAdminNewOrder(order: {
   return `
   <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;color:#111">
     <h2>New order received</h2>
-    <p><strong>#${order.id.slice(0, 8).toUpperCase()}</strong> · ${formatINR(order.total)} · ${order.payment.toUpperCase()}</p>
-    <p>Customer: ${order.address.fullName} (${order.email}) · ${order.address.phone}</p>
+    <p><strong>#${esc(order.id.slice(0, 8).toUpperCase())}</strong> · ${formatINR(order.total)} · ${esc(order.payment.toUpperCase())}</p>
+    <p>Customer: ${esc(order.address.fullName)} (${esc(order.email)}) · ${esc(order.address.phone)}</p>
   </div>`;
 }
