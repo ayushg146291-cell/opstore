@@ -7,7 +7,13 @@ import { toast } from "sonner";
 import type { Address } from "@/lib/api/orders";
 
 export const Route = createFileRoute("/account/addresses")({
-  head: () => ({ meta: [{ title: "Addresses — OPstore" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Addresses — OPstore" },
+      { name: "description", content: "Manage your saved shipping addresses for faster OPstore checkout across India." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AddressesPage,
 });
 

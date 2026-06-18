@@ -6,7 +6,13 @@ import { useAddresses } from "@/lib/api/addresses";
 import { formatPrice } from "@/lib/format";
 
 export const Route = createFileRoute("/account/")({
-  head: () => ({ meta: [{ title: "Account — OPstore" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [
+      { title: "Account — OPstore" },
+      { name: "description", content: "Your OPstore account — recent orders, saved addresses, and wishlist at a glance." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AccountHome,
 });
 
