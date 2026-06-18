@@ -46,36 +46,27 @@ export interface OrderDTO {
 }
 
 const placeSchema = z.object({
-  email: z.string().email(),
   payment: z.enum(["cod", "upi", "card"]),
-  subtotal: z.number().int().nonnegative(),
-  shipping: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
   address: z.object({
-    fullName: z.string().min(1),
-    phone: z.string().min(1),
-    line1: z.string().min(1),
-    line2: z.string().optional(),
-    city: z.string().min(1),
-    state: z.string().min(1),
-    pincode: z.string().min(1),
-    country: z.string().min(1),
+    fullName: z.string().min(1).max(120),
+    phone: z.string().min(1).max(40),
+    line1: z.string().min(1).max(200),
+    line2: z.string().max(200).optional(),
+    city: z.string().min(1).max(80),
+    state: z.string().min(1).max(80),
+    pincode: z.string().min(1).max(20),
+    country: z.string().min(1).max(80),
   }),
   lines: z
     .array(
       z.object({
-        productId: z.string(),
-        variantId: z.string(),
-        slug: z.string(),
-        name: z.string(),
-        image: z.string(),
-        color: z.string(),
-        size: z.string(),
-        price: z.number().int().nonnegative(),
-        quantity: z.number().int().positive(),
+        productId: z.string().uuid(),
+        variantId: z.string().min(1),
+        quantity: z.number().int().positive().max(99),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 
 function rowToOrder(r: any): OrderDTO {
