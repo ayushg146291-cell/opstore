@@ -45,17 +45,19 @@ export interface OrderDTO {
   createdAt: string;
 }
 
+const noCrlf = z.string().regex(/^[^\r\n]*$/, "Invalid characters");
+
 const placeSchema = z.object({
   payment: z.enum(["cod", "upi", "card"]),
   address: z.object({
-    fullName: z.string().min(1).max(120),
-    phone: z.string().min(1).max(40),
-    line1: z.string().min(1).max(200),
-    line2: z.string().max(200).optional(),
-    city: z.string().min(1).max(80),
-    state: z.string().min(1).max(80),
-    pincode: z.string().min(1).max(20),
-    country: z.string().min(1).max(80),
+    fullName: noCrlf.min(1).max(120),
+    phone: noCrlf.min(1).max(40),
+    line1: noCrlf.min(1).max(200),
+    line2: noCrlf.max(200).optional(),
+    city: noCrlf.min(1).max(80),
+    state: noCrlf.min(1).max(80),
+    pincode: noCrlf.min(1).max(20),
+    country: noCrlf.min(1).max(80),
   }),
   lines: z
     .array(
