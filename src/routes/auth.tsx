@@ -81,9 +81,6 @@ function AuthPage() {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] text-muted-foreground">
-            Demo admin: <span className="font-mono">admin@opstore.in / admin123</span>
-          </p>
           <p className="mt-3 text-center text-xs text-muted-foreground">
             <Link to="/" className="underline">Continue browsing</Link>
           </p>
