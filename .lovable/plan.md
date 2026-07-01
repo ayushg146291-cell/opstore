@@ -1,65 +1,116 @@
-# OPStore — Implementation Plan (Fashion Edition)
 
-## Scope change
-Catalog narrows to **fashion only**, organized by audience: **Women, Men, Kids**. Electronics, digital downloads, eBooks are removed from the plan. Mixed-catalog adapter shape is kept generic so categories can be expanded later, but seed data, navigation, filters, and copy are fashion-specific (size, color, fit, material, season).
+## 1. UI & motion refresh (every page, simple + attractive)
 
-## Locked design system (applies to every phase)
-- **Typography**: Space Grotesk (400 / 500 / 600 / 700) loaded via `<link>` in `__root.tsx`.
-- **Accent**: `#6c63ff` (used sparingly — CTA states, focus rings, active filters, links on hover, sale tags).
-- **Base palette**: near-white canvas `#fafafa`, surface white, ink near-black `#0f0f10`, muted gray scale.
-- **Corners**: dual radius system — **square/medium** (`rounded-md`, `rounded-lg`) for cards, inputs, images; **rounded pill** (`rounded-full`) for buttons, badges, filter chips, color swatches.
-- **Vibe**: premium fashion — generous whitespace, thin hairlines, large editorial product photography, tight letter-spacing on display, restrained motion, no heavy shadows.
-- All tokens defined in `src/styles.css` under `@theme` + `:root`. No hardcoded colors in components.
+**Design tokens (`src/styles.css`)**
+- Refined type scale: display font `Instrument Serif` for editorial H1s, body `Inter Tight`. Load via `<link>` in `__root.tsx`.
+- Tighter tracking on eyebrows, larger line-height on body, capped measure (`max-w-[62ch]`).
+- Add subtle semantic tokens: `--surface-1/2`, `--ring-focus`, `--shadow-soft`.
+- New motion utilities: `animate-fade-in-up`, `animate-scale-in`, `hover-lift` (translateY + shadow), `story-link` underline.
 
-## Phase 0 — Foundation (1 turn)
-- Write design tokens to `src/styles.css` (colors, font, radii, shadows, hairline border).
-- Load Space Grotesk via `__root.tsx` `head().links`.
-- Global primitives: `StoreHeader` (logo, Women/Men/Kids nav, search, account, wishlist, cart), `StoreFooter`, `MiniCart` sheet, `SearchBar`, `Breadcrumbs`, `Price`, `ProductCard`, `Toast` (sonner), `EmptyState`, `Skeleton`.
-- Data adapter layer in `src/lib/api/`: typed interfaces + mock in-memory impl for `products`, `categories`, `cart`, `wishlist`, `orders`, `customers`, `auth`, `reviews`, `promotions`, `cms`, `shipping`, `tax`, `reports`, `uploads`.
-- Seed `~40 fashion products` across Women / Men / Kids with size + color variants, materials, prices, ratings, 2–4 imagegen photos each. Banners + reviews seeded too.
+**Global**
+- Sticky header with backdrop-blur, scroll-shrink logo, animated cart/wish badges (scale-in on change).
+- Route transitions: fade+slide on `<Outlet />` via a small wrapper.
+- Buttons: unified pill system with hover lift + focus ring.
 
-## Phase 1 — Storefront customer routes (2–3 turns)
-Routes under `src/routes/`:
-- `/` — hero (seasonal campaign), audience tiles (Women/Men/Kids), featured edit, new arrivals, editorial spotlight, promo strip.
-- `/c/$audience` (women / men / kids) and `/c/$audience/$category` (e.g. dresses, outerwear, denim, tops, shoes, accessories) — PLP with filter rail (size, color, price, material, fit), sort, pagination.
-- `/p/$slug` — PDP: gallery + zoom, size selector + size guide modal, color swatches, stock state, fit notes, material/care accordion, reviews with photos, "Complete the look", "You may also like". Sticky add-to-cart on mobile.
-- `/search` — results + same filter rail.
-- `/cart`, `/checkout` (address → shipping → payment stub → review), `/checkout/success/$orderId`.
-- `/account/*` under `_authenticated`: dashboard, orders, addresses, payment methods (tokenized stubs), wishlist, settings.
-- `/auth/login`, `/register`, `/forgot`, `/reset`.
-- `/pages/about | contact | privacy | refunds | terms | shipping` (CMS-driven).
-- `/blog`, `/blog/$slug` (style journal).
-Each public route ships unique `head()` SEO; PDP `og:image` from product hero.
+**PDP (`/p/$slug`) — fix the "odd text"**
+- Rebuild header block: eyebrow → serif H1 (tight) → price row with strikethrough compare-at + discount badge → short lede.
+- Replace raw `details/summary` accordions with animated shadcn `Accordion`.
+- Sticky right rail on desktop with clean color swatches (ring on select), size grid with disabled/out-of-stock states.
+- **Stock display** (fixes "which list stock"): show per-variant stock — "In stock", "Only N left" (≤5), "Out of stock" chip, and disable Add-to-bag if 0.
+- **Suggestions rail (new)**: horizontal snap-scroll "You may also like" at page bottom (`snap-x`, edge-fade masks, arrow buttons on desktop, drag on mobile).
 
-## Phase 2 — Admin panel (2 turns)
-Routes under `src/routes/admin/`, gated by staff role layout:
-- `/admin` dashboard (sales, AOV, low-stock, recent orders).
-- `/admin/products` CRUD with size×color variant matrix, images, SEO, tax class.
-- `/admin/categories` (audience → category tree, drag reorder).
-- `/admin/inventory` (stock, thresholds, backorder).
-- `/admin/orders` + detail (status transitions, packing slip, partial fulfillment).
-- `/admin/returns` (RMA, refund, restock).
-- `/admin/customers` + `/admin/customers/$id`, `/admin/segments`.
-- `/admin/support` inbox stub.
-- `/admin/promotions` (codes, %/$ off, BOGO, free-ship threshold, schedule).
-- `/admin/cms/{pages,banners,blog}` editors.
-- `/admin/seo` per-entity overrides.
-- `/admin/settings/{staff,roles,tax,shipping,store}`.
-- `/admin/reports` (sales by product / category / region / time, export).
+**PLP / Home / Collections / Cart / Checkout / Account / Admin**
+- Card polish: aspect-[4/5], hover reveal of second image, quick-add.
+- Filter rail: collapsible groups with smooth height animation.
+- Cart & checkout: cleaner summary card, animated step indicator.
+- Admin: refreshed table styles, empty states, dialog polish.
 
-## Phase 3 — Roles & permissions (1 turn)
-Roles: `owner`, `admin`, `manager`, `marketing`, `warehouse`, `support`. Stored in a separate `userRoles` source (never on the user record). `hasRole()` / `hasPermission()` on router context. Admin layout gates on staff membership; sub-layouts gate on permissions; per-component visibility for revenue figures, refund buttons, etc.
+## 2. AI product description generation (auto on publish)
 
-## Phase 4 — Cross-cutting polish (1 turn)
-Cart + wishlist localStorage for guests with server-merge on login. zod + react-hook-form on every form. Error boundaries + `notFoundComponent` on every route. Optimistic UI on cart/wishlist. Mobile-first responsive, sticky PDP CTA, keyboard nav on mega menu, ARIA on dialogs. Image lazy-load, route preload on intent. `sitemap.xml` + `robots.txt`.
+**Server** (`src/lib/ai/product-ai.functions.ts`)
+- `generateProductDescriptionFn` (admin-only): takes `{name, category, audience, material, fit, color, price, extra}`, calls Lovable AI Gateway (`google/gemini-3-flash-preview`) with a merchandising system prompt, returns `{description, seoTitle, seoDescription, tags[]}`.
+- `createProductFn` updated: if `description` empty OR always-regenerate flag, call generator server-side before insert. Store `seo_title`, `seo_description`, `tags` in new columns.
 
-## Phase 5 — Backend wiring (later, when you're ready)
-Swap each `src/lib/api/*` mock with your real implementation — no component changes needed. Payments + shipping-label generation remain explicit stubs until you pick providers.
+**Admin UI**
+- New Product dialog: description field optional + "✨ Generate with AI" preview button; on submit, missing description auto-generated.
+- LOVABLE_API_KEY confirmed present (from earlier phases).
 
-## Build order proposed
-1. **Now** — Phase 0 foundation (tokens, primitives, adapters, seed).
-2. Phase 1 storefront — homepage → PLP → PDP → cart → checkout → account.
-3. Phase 2 admin — dashboard → catalog → orders → marketing → settings.
-4. Phase 3 role gating + Phase 4 polish.
+## 3. Hybrid AI search
 
-Each phase is independently shippable. Approve and I'll start Phase 0.
+**Schema (migration)**
+- `products.embedding vector(1536)` (pgvector, OpenAI `text-embedding-3-small` for cost).
+- `products.search_text tsvector` generated col over name/description/tags for keyword fallback.
+- HNSW index on embedding, GIN index on search_text.
+
+**Server**
+- `embedProductFn` (internal): called on create/update, embeds `name + description + tags + category` and stores vector.
+- Backfill script `scripts/embed-products.ts` for existing rows.
+- `aiSearchFn({q})`:
+  1. AI query-parser call → structured `{keywords, filters: {audience?, category?, priceMax?, priceMin?, colors?, sizes?}}`.
+  2. Embed keywords, run `ORDER BY embedding <=> query` with `WHERE` from filters + optional tsvector match.
+  3. Return top 24 with similarity score.
+
+**Client**
+- `/search` route uses `aiSearchFn`, shows parsed filter chips ("under ₹3,000", "red", "women"), removable.
+- Header search box: debounced live suggestions (top 5).
+
+## 4. Product suggestions on PDP
+- Replace static related grid with horizontal snap rail powered by existing `relatedProductsFn` (already returns 4) — bumped to 12, ordered by shared category + vector similarity.
+
+## 5. Reviews / feedback
+
+**Schema**
+```
+reviews (
+  id, product_id, user_id, order_id (verified purchase),
+  rating int 1-5, title, body,
+  images text[],           -- Cloudinary URLs
+  status enum('pending','approved','rejected') default 'pending',
+  created_at, updated_at
+)
+```
+GRANTs + RLS: users read approved reviews; owners read own; admin all.
+
+**Server functions**
+- `createReviewFn` (auth): verify user has a delivered order containing `product_id` → insert as `pending`.
+- `listReviewsFn({productId})`: only `approved`.
+- `listMyReviewsFn`, `adminListReviewsFn`, `adminModerateReviewFn(id, status)`.
+
+**Client**
+- PDP: reviews section with avg rating, distribution bars, review cards (avatar, stars, images gallery, date).
+- "Write a review" button visible only if server confirms eligibility (`canReviewFn`); modal with star picker, text, Cloudinary image upload (reuse `uploadImageToCloudinary`).
+- Account → new "My Reviews" page.
+- Admin → new `/admin/reviews` moderation queue (approve/reject).
+
+## 6. File / route touch list
+
+**New**
+- `src/lib/ai/product-ai.functions.ts`, `src/lib/ai/search.functions.ts`, `src/lib/ai/embeddings.server.ts`
+- `src/lib/api/reviews-write.functions.ts`
+- `src/components/store/SuggestionsRail.tsx`
+- `src/components/store/ReviewsSection.tsx`, `ReviewForm.tsx`, `Stars.tsx`
+- `src/components/motion/RouteFade.tsx`
+- `src/routes/account.reviews.tsx`, `src/routes/admin.reviews.tsx`
+- `scripts/embed-products.ts`
+- Migration: pgvector, embedding + tsvector cols, reviews table + indexes/policies, product SEO cols
+
+**Modified**
+- `src/styles.css`, `src/routes/__root.tsx` (fonts, transitions)
+- `src/routes/p.$slug.tsx` (typography, stock, suggestions, reviews)
+- `src/routes/search.tsx`, `StoreHeader.tsx` (AI search + suggestions)
+- `src/routes/admin.products.tsx` (AI description, generate button)
+- `src/lib/api/admin-products.functions.ts` (auto-gen + embed on save)
+- `src/lib/api/products.functions.ts` (return stock, expose seo fields)
+- `src/db/schema.ts`
+
+## Technical notes
+- Embeddings + AI calls go through Lovable AI Gateway using `LOVABLE_API_KEY` (already provisioned), server-only.
+- All new server functions server-authoritative: admin gate on write, ownership checks on reviews, no client-supplied moderation status.
+- Existing security constraints preserved (CRLF guards, price recompute, esc() in emails). Review body/title also CRLF-sanitized for future email use.
+
+## Rollout order
+1. Migration (pgvector, reviews, seo cols) + backfill embeddings
+2. AI description generation + admin UI
+3. Hybrid AI search + `/search` UI
+4. Reviews (schema → server → PDP → admin moderation)
+5. UI/motion pass across all pages + PDP suggestions rail
