@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings, LogOut, Star } from "lucide-react";
 import { useAuth } from "@/lib/api/auth";
 
 export const Route = createFileRoute("/admin")({
@@ -7,11 +7,12 @@ export const Route = createFileRoute("/admin")({
   component: AdminLayout,
 });
 
-const nav: { to: "/admin" | "/admin/products" | "/admin/orders" | "/admin/customers" | "/admin/marketing" | "/admin/settings"; label: string; icon: typeof LayoutDashboard; exact?: boolean }[] = [
+const nav: { to: "/admin" | "/admin/products" | "/admin/orders" | "/admin/customers" | "/admin/reviews" | "/admin/marketing" | "/admin/settings"; label: string; icon: typeof LayoutDashboard; exact?: boolean }[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { to: "/admin/customers", label: "Customers", icon: Users },
+  { to: "/admin/reviews", label: "Reviews", icon: Star },
   { to: "/admin/marketing", label: "Marketing", icon: Megaphone },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
