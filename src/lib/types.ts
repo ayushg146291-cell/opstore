@@ -19,7 +19,7 @@ export interface Product {
   slug: string;
   name: string;
   audience: Audience;
-  category: string; // category slug
+  category: string;
   price: number;
   compareAt?: number;
   currency: string;
@@ -31,6 +31,9 @@ export interface Product {
   rating: number;
   reviewCount: number;
   badges?: ("new" | "sale" | "bestseller")[];
+  tags?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface CartItem {
@@ -48,4 +51,8 @@ export interface Review {
   title: string;
   body: string;
   createdAt: string;
+  images?: string[];
+  status?: "pending" | "approved" | "rejected";
+  userId?: string;
+  orderId?: string;
 }
