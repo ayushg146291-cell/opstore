@@ -73,9 +73,9 @@ export async function consumeOtp(id: string) {
 }
 
 export function generateOtpCode(): string {
-  // 6 digit code, cryptographically random
-  const n = Math.floor(Math.random() * 1_000_000);
-  return n.toString().padStart(6, "0");
+  // 6-digit code from a cryptographically secure PRNG (not Math.random).
+  const { randomInt } = require("crypto") as typeof import("crypto");
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
 export function otpEmailHtml(code: string, purpose: "signup" | "reset") {
