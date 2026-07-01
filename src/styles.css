@@ -165,3 +165,23 @@
   text-transform: uppercase;
   color: var(--color-muted-foreground);
 }
+
+@utility font-serif {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+@utility hover-lift {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  &:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+}
+
+@utility scroll-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+}
+
+@utility animate-badge-pop {
+  animation: badge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
