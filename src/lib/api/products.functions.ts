@@ -21,6 +21,9 @@ function mapProduct(r: any): Product {
     rating: r.rating / 10,
     reviewCount: r.reviewCount,
     badges: r.badges ?? undefined,
+    tags: (r.tags as string[] | undefined) ?? [],
+    seoTitle: r.seoTitle ?? undefined,
+    seoDescription: r.seoDescription ?? undefined,
   };
 }
 

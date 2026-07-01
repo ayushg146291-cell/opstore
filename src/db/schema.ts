@@ -75,6 +75,10 @@ export const products = pgTable(
     rating: integer("rating").notNull().default(45), // x10 -> 4.5
     reviewCount: integer("review_count").notNull().default(0),
     badges: jsonb("badges").$type<string[]>(),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    aiKeywords: text("ai_keywords"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
