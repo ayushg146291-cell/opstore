@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { randomInt } from "node:crypto";
 
 let _ensured = false;
 
@@ -73,9 +74,8 @@ export async function consumeOtp(id: string) {
 }
 
 export function generateOtpCode(): string {
-  // 6 digit code, cryptographically random
-  const n = Math.floor(Math.random() * 1_000_000);
-  return n.toString().padStart(6, "0");
+  // 6-digit code from a cryptographically secure PRNG (not Math.random).
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
 export function otpEmailHtml(code: string, purpose: "signup" | "reset") {
