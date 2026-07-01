@@ -73,15 +73,20 @@ export const relatedProductsFn = createServerFn({ method: "GET" })
   });
 
 export const searchProductsFn = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ q: z.string() }).parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ q: z.string().trim().min(1).max(100) }).parse(d),
+  )
   .handler(async ({ data }): Promise<Product[]> => {
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
-    const term = `%${data.q}%`;
+    // Escape SQL LIKE metacharacters so user input can't broaden the match.
+    const escaped = data.q.replace(/([\\%_])/g, "\\$1");
+    const term = `%${escaped}%`;
     const rows = await getDb()
       .select()
       .from(products)
-      .where(or(ilike(products.name, term), ilike(products.description, term)));
+      .where(or(ilike(products.name, term), ilike(products.description, term)))
+      .limit(100);
     return rows.map(mapProduct);
   });
 
