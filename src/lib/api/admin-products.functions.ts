@@ -19,12 +19,13 @@ const baseSchema = z.object({
   price: z.number().int().nonnegative(),
   compareAt: z.number().int().nonnegative().optional(),
   currency: z.string().default("INR"),
-  description: z.string().min(1),
+  description: z.string().max(4000).optional().default(""),
   material: z.string().min(1),
   fit: z.string().min(1),
   images: z.array(z.string().url()).min(1),
   variants: z.array(variantSchema).min(1),
   badges: z.array(z.string()).optional(),
+  extra: z.string().max(600).optional(),
 });
 
 function mapProduct(r: any): Product {
@@ -45,6 +46,9 @@ function mapProduct(r: any): Product {
     rating: r.rating / 10,
     reviewCount: r.reviewCount,
     badges: r.badges ?? undefined,
+    tags: (r.tags as string[] | undefined) ?? [],
+    seoTitle: r.seoTitle ?? undefined,
+    seoDescription: r.seoDescription ?? undefined,
   };
 }
 
@@ -53,8 +57,42 @@ export const createProductFn = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Product> => {
     const { requireAdmin } = await import("../auth/session.server");
     await requireAdmin();
+    const { ensureExtraSchema } = await import("../schema-extra.server");
+    await ensureExtraSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
+
+    // AI copy: always generate SEO + tags; if admin left description blank, use AI's.
+    let description = data.description?.trim() ?? "";
+    let seoTitle: string | undefined;
+    let seoDescription: string | undefined;
+    let tags: string[] = [];
+    try {
+      const { generateProductCopy } = await import("../ai/product-ai.functions");
+      const uniqueColors = Array.from(new Set(data.variants.map((v) => v.color)));
+      const uniqueSizes = Array.from(new Set(data.variants.map((v) => v.size)));
+      const ai = await generateProductCopy({
+        name: data.name,
+        audience: data.audience,
+        category: data.category,
+        material: data.material,
+        fit: data.fit,
+        colors: uniqueColors,
+        sizes: uniqueSizes,
+        price: data.price,
+        extra: data.extra ?? "",
+      });
+      if (!description) description = ai.description;
+      seoTitle = ai.seoTitle;
+      seoDescription = ai.seoDescription;
+      tags = ai.tags;
+    } catch (e) {
+      console.warn("AI product copy failed, using fallback:", e);
+      if (!description) {
+        description = `${data.name} — ${data.fit} ${data.category} in ${data.material}.`;
+      }
+    }
+
     const [row] = await getDb()
       .insert(products)
       .values({
@@ -65,12 +103,16 @@ export const createProductFn = createServerFn({ method: "POST" })
         price: data.price,
         compareAt: data.compareAt,
         currency: data.currency,
-        description: data.description,
+        description,
         material: data.material,
         fit: data.fit,
         images: data.images,
         variants: data.variants,
         badges: data.badges,
+        tags,
+        seoTitle,
+        seoDescription,
+        aiKeywords: [data.name, data.category, data.audience, ...tags].join(" "),
       })
       .returning();
     return mapProduct(row);
@@ -85,7 +127,7 @@ export const updateProductFn = createServerFn({ method: "POST" })
     await requireAdmin();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
-    const { id, ...patch } = data;
+    const { id, extra: _extra, ...patch } = data;
     const [row] = await getDb().update(products).set(patch).where(eq(products.id, id)).returning();
     return mapProduct(row);
   });
