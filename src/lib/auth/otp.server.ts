@@ -75,7 +75,6 @@ export async function consumeOtp(id: string) {
 
 export function generateOtpCode(): string {
   // 6-digit code from a cryptographically secure PRNG (not Math.random).
-  const { randomInt } = require("crypto") as typeof import("crypto");
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
