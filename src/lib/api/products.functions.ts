@@ -3,6 +3,12 @@ import { z } from "zod";
 import { eq, and, desc, ilike, or, ne } from "drizzle-orm";
 import type { Product, Audience } from "../types";
 
+async function ensureSchema() {
+  const { ensureExtraSchema } = await import("../schema-extra.server");
+  await ensureExtraSchema();
+}
+
+
 function mapProduct(r: any): Product {
   return {
     id: r.id,
