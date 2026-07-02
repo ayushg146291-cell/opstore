@@ -44,6 +44,7 @@ const listSchema = z
 export const listProductsFn = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => listSchema.parse(d))
   .handler(async ({ data }): Promise<Product[]> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     const db = getDb();
@@ -59,6 +60,7 @@ export const listProductsFn = createServerFn({ method: "GET" })
 export const getProductBySlugFn = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ slug: z.string() }).parse(d))
   .handler(async ({ data }): Promise<Product | null> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     const [row] = await getDb().select().from(products).where(eq(products.slug, data.slug)).limit(1);
@@ -68,6 +70,7 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
 export const relatedProductsFn = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ productId: z.string(), limit: z.number().int().positive().max(20).optional() }).parse(d))
   .handler(async ({ data }): Promise<Product[]> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     const db = getDb();
@@ -86,6 +89,7 @@ export const searchProductsFn = createServerFn({ method: "GET" })
     z.object({ q: z.string().trim().min(1).max(100) }).parse(d),
   )
   .handler(async ({ data }): Promise<Product[]> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     // Escape SQL LIKE metacharacters so user input can't broaden the match.
@@ -102,6 +106,7 @@ export const searchProductsFn = createServerFn({ method: "GET" })
 export const featuredProductsFn = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ limit: z.number().int().positive().max(20).optional() }).optional().parse(d))
   .handler(async ({ data }): Promise<Product[]> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     const rows = await getDb().select().from(products).orderBy(desc(products.createdAt));
@@ -115,6 +120,7 @@ export const featuredProductsFn = createServerFn({ method: "GET" })
 export const newArrivalsFn = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ limit: z.number().int().positive().max(20).optional() }).optional().parse(d))
   .handler(async ({ data }): Promise<Product[]> => {
+    await ensureSchema();
     const { getDb } = await import("@/db/client.server");
     const { products } = await import("@/db/schema");
     const rows = await getDb().select().from(products).orderBy(desc(products.createdAt));
