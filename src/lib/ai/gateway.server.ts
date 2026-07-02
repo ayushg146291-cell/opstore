@@ -1,13 +1,13 @@
 /**
- * Lovable AI Gateway server helpers.
- * Uses fetch directly (no SDK) — small surface, one place to change.
+ * Gemini API helper (server-only).
+ * Uses Google's Generative Language API directly with GEMINI_API_KEY.
  */
 
-const BASE = "https://ai.gateway.lovable.dev/v1";
+const DEFAULT_MODEL = "gemini-2.5-flash";
 
 function apiKey(): string {
-  const k = process.env.LOVABLE_API_KEY;
-  if (!k) throw new Error("LOVABLE_API_KEY is not configured");
+  const k = process.env.GEMINI_API_KEY;
+  if (!k) throw new Error("GEMINI_API_KEY is not configured");
   return k;
 }
 
@@ -23,28 +23,47 @@ export async function chatCompletion(opts: {
   response_format?: { type: "json_object" };
   max_tokens?: number;
 }): Promise<string> {
-  const res = await fetch(`${BASE}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": apiKey(),
-    },
-    body: JSON.stringify({
-      model: opts.model ?? "google/gemini-3-flash-preview",
-      messages: opts.messages,
+  const model = opts.model ?? DEFAULT_MODEL;
+
+  const systemParts = opts.messages.filter((m) => m.role === "system").map((m) => m.content);
+  const contents = opts.messages
+    .filter((m) => m.role !== "system")
+    .map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
+
+  const body: Record<string, unknown> = {
+    contents,
+    generationConfig: {
       temperature: opts.temperature ?? 0.7,
-      ...(opts.response_format ? { response_format: opts.response_format } : {}),
-      ...(opts.max_tokens ? { max_tokens: opts.max_tokens } : {}),
-    }),
+      ...(opts.max_tokens ? { maxOutputTokens: opts.max_tokens } : {}),
+      ...(opts.response_format?.type === "json_object"
+        ? { responseMimeType: "application/json" }
+        : {}),
+    },
+  };
+  if (systemParts.length) {
+    body.systemInstruction = { parts: [{ text: systemParts.join("\n\n") }] };
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model,
+  )}:generateContent?key=${apiKey()}`;
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
-    throw new Error(`AI Gateway error ${res.status}: ${t.slice(0, 300)}`);
+    throw new Error(`Gemini API error ${res.status}: ${t.slice(0, 300)}`);
   }
   const json = (await res.json()) as {
-    choices: { message: { content: string } }[];
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
-  return json.choices?.[0]?.message?.content ?? "";
+  return json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
 }
 
 /** Try hard to extract JSON from a model reply. */
