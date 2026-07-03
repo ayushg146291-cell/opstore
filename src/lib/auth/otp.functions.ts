@@ -2,11 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-
-const emailSchema = z.string().email().max(255).transform((s) => s.toLowerCase().trim());
-const codeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
-const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(200);
-const nameSchema = z.string().min(1).max(80).regex(/^[^\r\n]+$/);
+import {
+  emailSchema,
+  passwordSchema,
+  otpSchema as codeSchema,
+  nameSchema,
+} from "@/lib/security/validation";
 
 const OTP_TTL_MIN = 10;
 const MAX_ATTEMPTS = 5;
