@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Lock } from "lucide-react";
 import { useAuth } from "@/lib/api/auth";
 import { useAddresses } from "@/lib/api/addresses";
 import { DEFAULT_COUNTRY } from "@/lib/format";
+import { usePincodeLookup } from "@/lib/hooks/use-pincode-lookup";
+import { clientFilters } from "@/lib/security/validation";
 import { toast } from "sonner";
 import type { Address } from "@/lib/api/orders";
 
@@ -18,14 +21,8 @@ export const Route = createFileRoute("/account/addresses")({
 });
 
 const empty: Address = {
-  fullName: "",
-  phone: "",
-  line1: "",
-  line2: "",
-  city: "",
-  state: "",
-  pincode: "",
-  country: DEFAULT_COUNTRY,
+  fullName: "", phone: "", line1: "", line2: "",
+  city: "", state: "", pincode: "", country: DEFAULT_COUNTRY,
 };
 
 function AddressesPage() {
@@ -39,8 +36,16 @@ function AddressesPage() {
   const [draft, setDraft] = useState<Address>(empty);
   const [saving, setSaving] = useState(false);
 
+  const { info, status } = usePincodeLookup(draft.pincode);
+  useEffect(() => {
+    if (info) setDraft((d) => ({ ...d, city: info.city, state: info.state, country: info.country }));
+  }, [info]);
+  const locked = status === "ok" && !!info;
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^[6-9]\d{9}$/.test(draft.phone)) { toast.error("Enter a valid 10-digit mobile"); return; }
+    if (!locked) { toast.error("Please enter a valid PIN code"); return; }
     setSaving(true);
     try {
       await add(user.id, draft, addresses.length === 0);
@@ -112,14 +117,15 @@ function AddressesPage() {
         <form onSubmit={save} className="mt-4 rounded-lg border border-hairline p-6 space-y-3">
           <h3 className="text-sm font-semibold">New address</h3>
           <div className="grid grid-cols-2 gap-3">
-            <I label="Full name" value={draft.fullName} onChange={(v) => setDraft({ ...draft, fullName: v })} />
-            <I label="Phone" value={draft.phone} onChange={(v) => setDraft({ ...draft, phone: v })} />
-            <I className="col-span-2" label="Address line 1" value={draft.line1} onChange={(v) => setDraft({ ...draft, line1: v })} />
-            <I className="col-span-2" label="Address line 2" value={draft.line2 ?? ""} onChange={(v) => setDraft({ ...draft, line2: v })} required={false} />
-            <I label="City" value={draft.city} onChange={(v) => setDraft({ ...draft, city: v })} />
-            <I label="State" value={draft.state} onChange={(v) => setDraft({ ...draft, state: v })} />
-            <I label="PIN code" value={draft.pincode} onChange={(v) => setDraft({ ...draft, pincode: v })} />
-            <I label="Country" value={draft.country} onChange={(v) => setDraft({ ...draft, country: v })} />
+            <I label="Full name" value={draft.fullName} onChange={(v) => setDraft({ ...draft, fullName: clientFilters.stripControl(v, 80) })} maxLength={80} autoComplete="name" />
+            <I label="Mobile (10 digits)" value={draft.phone} onChange={(v) => setDraft({ ...draft, phone: clientFilters.digitsOnly(v, 10) })} maxLength={10} inputMode="numeric" pattern="[6-9][0-9]{9}" autoComplete="tel-national" />
+            <I className="col-span-2" label="Address line 1" value={draft.line1} onChange={(v) => setDraft({ ...draft, line1: clientFilters.stripControl(v, 200) })} maxLength={200} autoComplete="address-line1" />
+            <I className="col-span-2" label="Address line 2" value={draft.line2 ?? ""} onChange={(v) => setDraft({ ...draft, line2: clientFilters.stripControl(v, 200) })} required={false} maxLength={200} autoComplete="address-line2" />
+            <I label="PIN code" value={draft.pincode} onChange={(v) => setDraft({ ...draft, pincode: clientFilters.digitsOnly(v, 6) })} maxLength={6} inputMode="numeric" pattern="[1-9][0-9]{5}" autoComplete="postal-code"
+               hint={status === "loading" && draft.pincode.length === 6 ? "Looking up…" : status === "invalid" ? "PIN not recognised" : undefined} />
+            <I label="Country" value={draft.country} onChange={() => {}} readOnly locked />
+            <I label="City" value={draft.city} onChange={() => {}} readOnly locked />
+            <I label="State" value={draft.state} onChange={() => {}} readOnly locked />
           </div>
           <div className="flex gap-2 pt-2">
             <button type="submit" disabled={saving} className="rounded-full bg-foreground px-5 py-2.5 text-xs font-medium text-canvas disabled:opacity-60">
@@ -134,17 +140,31 @@ function AddressesPage() {
 }
 
 function I({
-  label, value, onChange, required = true, className,
-}: { label: string; value: string; onChange: (v: string) => void; required?: boolean; className?: string }) {
+  label, value, onChange, required = true, className, maxLength, inputMode, pattern, autoComplete, readOnly, locked, hint,
+}: {
+  label: string; value: string; onChange: (v: string) => void; required?: boolean; className?: string;
+  maxLength?: number; inputMode?: "numeric" | "text" | "email" | "tel"; pattern?: string; autoComplete?: string;
+  readOnly?: boolean; locked?: boolean; hint?: string;
+}) {
   return (
     <label className={`block ${className ?? ""}`}>
-      <span className="eyebrow mb-1.5 block">{label}</span>
+      <span className="eyebrow mb-1.5 flex items-center gap-1">
+        {label}
+        {locked && <Lock className="size-3 text-muted-foreground" />}
+      </span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="w-full rounded-md border border-hairline bg-canvas px-3 py-2.5 text-sm focus:border-foreground focus:outline-none"
+        maxLength={maxLength}
+        inputMode={inputMode}
+        pattern={pattern}
+        autoComplete={autoComplete}
+        readOnly={readOnly}
+        tabIndex={readOnly ? -1 : undefined}
+        className={`w-full rounded-md border border-hairline bg-canvas px-3 py-2.5 text-sm focus:border-foreground focus:outline-none ${readOnly ? "cursor-not-allowed bg-secondary/60 text-muted-foreground" : ""}`}
       />
+      {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
     </label>
   );
 }

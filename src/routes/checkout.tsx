@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { useCart } from "@/lib/api/cart";
@@ -9,6 +10,8 @@ import { useOrders, type Address, type OrderLine } from "@/lib/api/orders";
 import { useAuth } from "@/lib/api/auth";
 import { useAddresses } from "@/lib/api/addresses";
 import { formatPrice, DEFAULT_COUNTRY } from "@/lib/format";
+import { usePincodeLookup } from "@/lib/hooks/use-pincode-lookup";
+import { clientFilters } from "@/lib/security/validation";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/checkout")({
@@ -67,33 +70,26 @@ function CheckoutPage() {
   const [addr, setAddr] = useState<Address>(
     def
       ? {
-          fullName: def.fullName,
-          phone: def.phone,
-          line1: def.line1,
-          line2: def.line2,
-          city: def.city,
-          state: def.state,
-          pincode: def.pincode,
-          country: def.country,
+          fullName: def.fullName, phone: def.phone, line1: def.line1, line2: def.line2,
+          city: def.city, state: def.state, pincode: def.pincode, country: def.country,
         }
       : {
-          fullName: user?.name ?? "",
-          phone: "",
-          line1: "",
-          line2: "",
-          city: "",
-          state: "",
-          pincode: "",
-          country: DEFAULT_COUNTRY,
+          fullName: user?.name ?? "", phone: "", line1: "", line2: "",
+          city: "", state: "", pincode: "", country: DEFAULT_COUNTRY,
         },
   );
+
+  const { info: pinInfo, status: pinStatus } = usePincodeLookup(addr.pincode);
+  useEffect(() => {
+    if (pinInfo) {
+      setAddr((a) => ({ ...a, city: pinInfo.city, state: pinInfo.state, country: pinInfo.country }));
+    }
+  }, [pinInfo]);
+  const locked = pinStatus === "ok" && !!pinInfo;
+
   const [payment, setPayment] = useState<"cod" | "upi" | "card">("cod");
   const [saveAddr, setSaveAddr] = useState(true);
   const [placing, setPlacing] = useState(false);
-
-  if (items.length > 0 && products.length > 0 && lines.length === 0) {
-    // products loaded but none matched — guard
-  }
 
   if (lines.length === 0) {
     return (
@@ -122,17 +118,16 @@ function CheckoutPage() {
       navigate({ to: "/auth", search: { redirect: "/checkout" } });
       return;
     }
+    if (!/^[6-9]\d{9}$/.test(addr.phone)) { toast.error("Enter a valid 10-digit mobile"); return; }
+    if (!/^[1-9]\d{5}$/.test(addr.pincode)) { toast.error("Enter a valid 6-digit PIN"); return; }
+    if (!locked) { toast.error("Please enter a valid PIN code so we can verify the city and state"); return; }
     setPlacing(true);
     try {
       if (saveAddr) {
         await addAddress(user.id, addr, savedAddresses.length === 0);
       }
       const order = await place({
-        lines: lines.map((l) => ({
-          productId: l.productId,
-          variantId: l.variantId,
-          quantity: l.quantity,
-        })),
+        lines: lines.map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })),
         address: addr,
         payment,
       });
@@ -158,12 +153,10 @@ function CheckoutPage() {
           <div className="space-y-10">
             <section>
               <h2 className="text-sm font-semibold mb-4">Contact</h2>
-              <Input label="Email" type="email" value={email} onChange={setEmail} required />
+              <Input label="Email" type="email" value={email} onChange={setEmail} required maxLength={254} autoComplete="email" />
               {!user && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  <Link to="/auth" search={{ redirect: "/checkout" }} className="underline">
-                    Sign in
-                  </Link>{" "}
+                  <Link to="/auth" search={{ redirect: "/checkout" }} className="underline">Sign in</Link>{" "}
                   to place this order.
                 </p>
               )}
@@ -177,18 +170,10 @@ function CheckoutPage() {
                     <button
                       key={s.id}
                       type="button"
-                      onClick={() =>
-                        setAddr({
-                          fullName: s.fullName,
-                          phone: s.phone,
-                          line1: s.line1,
-                          line2: s.line2,
-                          city: s.city,
-                          state: s.state,
-                          pincode: s.pincode,
-                          country: s.country,
-                        })
-                      }
+                      onClick={() => setAddr({
+                        fullName: s.fullName, phone: s.phone, line1: s.line1, line2: s.line2,
+                        city: s.city, state: s.state, pincode: s.pincode, country: s.country,
+                      })}
                       className="rounded-full border border-hairline px-4 py-2 text-xs hover:border-foreground"
                     >
                       {s.fullName} · {s.city}
@@ -197,15 +182,44 @@ function CheckoutPage() {
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Input label="Full name" value={addr.fullName} onChange={(v) => setAddr({ ...addr, fullName: v })} required />
-                <Input label="Phone" value={addr.phone} onChange={(v) => setAddr({ ...addr, phone: v })} required />
-                <Input className="col-span-2" label="Address line 1" value={addr.line1} onChange={(v) => setAddr({ ...addr, line1: v })} required />
-                <Input className="col-span-2" label="Address line 2 (optional)" value={addr.line2 ?? ""} onChange={(v) => setAddr({ ...addr, line2: v })} />
-                <Input label="City" value={addr.city} onChange={(v) => setAddr({ ...addr, city: v })} required />
-                <Input label="State" value={addr.state} onChange={(v) => setAddr({ ...addr, state: v })} required />
-                <Input label="PIN code" value={addr.pincode} onChange={(v) => setAddr({ ...addr, pincode: v })} required />
-                <Input label="Country" value={addr.country} onChange={(v) => setAddr({ ...addr, country: v })} required />
+                <Input label="Full name" value={addr.fullName} onChange={(v) => setAddr({ ...addr, fullName: clientFilters.stripControl(v, 80) })} required maxLength={80} autoComplete="name" />
+                <Input
+                  label="Mobile (10 digits)"
+                  value={addr.phone}
+                  onChange={(v) => setAddr({ ...addr, phone: clientFilters.digitsOnly(v, 10) })}
+                  required
+                  maxLength={10}
+                  inputMode="numeric"
+                  pattern="[6-9][0-9]{9}"
+                  autoComplete="tel-national"
+                />
+                <Input className="col-span-2" label="Address line 1" value={addr.line1} onChange={(v) => setAddr({ ...addr, line1: clientFilters.stripControl(v, 200) })} required maxLength={200} autoComplete="address-line1" />
+                <Input className="col-span-2" label="Address line 2 (optional)" value={addr.line2 ?? ""} onChange={(v) => setAddr({ ...addr, line2: clientFilters.stripControl(v, 200) })} maxLength={200} autoComplete="address-line2" />
+                <Input
+                  label="PIN code"
+                  value={addr.pincode}
+                  onChange={(v) => setAddr({ ...addr, pincode: clientFilters.digitsOnly(v, 6) })}
+                  required
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[1-9][0-9]{5}"
+                  autoComplete="postal-code"
+                  hint={
+                    pinStatus === "loading" && addr.pincode.length === 6 ? "Looking up…"
+                    : pinStatus === "invalid" ? "PIN not recognised"
+                    : pinStatus === "error" ? "Lookup failed — check connection"
+                    : undefined
+                  }
+                />
+                <Input label="Country" value={addr.country} onChange={() => {}} readOnly locked />
+                <Input label="City" value={addr.city} onChange={() => {}} readOnly locked required />
+                <Input label="State" value={addr.state} onChange={() => {}} readOnly locked required />
               </div>
+              {locked && (
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  City, state, and country are auto-filled from your PIN code. Change the PIN to update.
+                </p>
+              )}
               {user && (
                 <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                   <input type="checkbox" checked={saveAddr} onChange={(e) => setSaveAddr(e.target.checked)} />
@@ -295,12 +309,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-  required,
-  className,
+  label, value, onChange, type = "text", required, className, maxLength, inputMode, pattern, autoComplete, readOnly, locked, hint,
 }: {
   label: string;
   value: string;
@@ -308,17 +317,35 @@ function Input({
   type?: string;
   required?: boolean;
   className?: string;
+  maxLength?: number;
+  inputMode?: "numeric" | "text" | "email" | "tel" | "url" | "search" | "decimal";
+  pattern?: string;
+  autoComplete?: string;
+  readOnly?: boolean;
+  locked?: boolean;
+  hint?: string;
 }) {
   return (
     <label className={`block ${className ?? ""}`}>
-      <span className="eyebrow mb-1.5 block">{label}</span>
+      <span className="eyebrow mb-1.5 flex items-center gap-1">
+        {label}
+        {locked && <Lock className="size-3 text-muted-foreground" aria-label="Auto-filled from PIN code" />}
+      </span>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="w-full rounded-md border border-hairline bg-canvas px-3 py-2.5 text-sm focus:border-foreground focus:outline-none"
+        maxLength={maxLength}
+        inputMode={inputMode}
+        pattern={pattern}
+        autoComplete={autoComplete}
+        readOnly={readOnly}
+        tabIndex={readOnly ? -1 : undefined}
+        aria-readonly={readOnly}
+        className={`w-full rounded-md border border-hairline bg-canvas px-3 py-2.5 text-sm focus:border-foreground focus:outline-none ${readOnly ? "cursor-not-allowed bg-secondary/60 text-muted-foreground" : ""}`}
       />
+      {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
     </label>
   );
 }
