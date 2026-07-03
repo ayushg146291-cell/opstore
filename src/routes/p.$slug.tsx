@@ -40,7 +40,7 @@ const suggestQO = (id: string) =>
 export const Route = createFileRoute("/p/$slug")({
   loader: async ({ context, params }) => {
     const product = await context.queryClient.ensureQueryData(productQO(params.slug));
-    context.queryClient.ensureQueryData(relatedQO(product.id));
+    context.queryClient.ensureQueryData(suggestQO(product.id));
     return { product };
   },
   head: ({ loaderData, params }) => {
