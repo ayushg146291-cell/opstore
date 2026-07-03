@@ -9,6 +9,7 @@ import { ReviewsSection } from "@/components/store/ReviewsSection";
 import { Stars } from "@/components/store/Stars";
 import { Price } from "@/components/store/Price";
 import { productsApi } from "@/lib/api/products";
+import { aiSuggestFn } from "@/lib/ai/suggest.functions";
 import { useCart, useWishlist } from "@/lib/api/cart";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,10 +24,17 @@ const productQO = (slug: string) =>
     },
   });
 
-const relatedQO = (id: string) =>
+const suggestQO = (id: string) =>
   queryOptions({
-    queryKey: ["product", id, "related"],
-    queryFn: () => productsApi.related(id, 12),
+    queryKey: ["product", id, "ai-suggest"],
+    queryFn: async () => {
+      try {
+        return await aiSuggestFn({ data: { productId: id } });
+      } catch {
+        return await productsApi.related(id, 12);
+      }
+    },
+    staleTime: 10 * 60_000,
   });
 
 export const Route = createFileRoute("/p/$slug")({
