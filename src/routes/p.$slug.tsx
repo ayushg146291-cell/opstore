@@ -107,7 +107,7 @@ export const Route = createFileRoute("/p/$slug")({
 function PDP() {
   const { slug } = Route.useParams();
   const { data: product } = useSuspenseQuery(productQO(slug));
-  const { data: related } = useSuspenseQuery(relatedQO(product.id));
+  const { data: related } = useSuspenseQuery(suggestQO(product.id));
 
   const uniqueColors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
   const uniqueSizes = Array.from(new Set(product.variants.map((v) => v.size)));
