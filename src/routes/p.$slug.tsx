@@ -27,7 +27,7 @@ const productQO = (slug: string) =>
 const suggestQO = (id: string) =>
   queryOptions({
     queryKey: ["product", id, "ai-suggest"],
-    queryFn: async () => {
+    queryFn: async (): Promise<import("@/lib/types").Product[]> => {
       try {
         return await aiSuggestFn({ data: { productId: id } });
       } catch {
