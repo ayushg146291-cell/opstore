@@ -37,14 +37,20 @@ function formatINR(n: number) {
   return `₹${n.toLocaleString("en-IN")}`;
 }
 
-/** Escape user-supplied text before embedding in HTML email templates. */
+/** Escape user-supplied text before embedding in HTML email templates.
+ *  Also neutralizes template meta-sequences (SSTI defense) and CRLF. */
 function esc(v: unknown): string {
   return String(v ?? "")
+    .replace(/\$\{/g, "$&#8203;{")
+    .replace(/\{\{/g, "{&#8203;{")
+    .replace(/<%/g, "&lt;%")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replace(/'/g, "&#39;")
+    .replace(/`/g, "&#96;")
+    .replace(/[\r\n]+/g, " ");
 }
 
 /** Allow only http(s) image URLs; otherwise fall back to a blank pixel. */

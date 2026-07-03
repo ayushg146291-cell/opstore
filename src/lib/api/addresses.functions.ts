@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { eq, and, desc } from "drizzle-orm";
+import {
+  nameSchema,
+  phoneIndiaSchema,
+  addressLineSchema,
+  cityStateSchema,
+  pincodeSchema,
+} from "@/lib/security/validation";
 
 export interface SavedAddressDTO {
   id: string;
@@ -16,17 +23,15 @@ export interface SavedAddressDTO {
   isDefault: boolean;
 }
 
-const noCrlf = z.string().regex(/^[^\r\n]*$/, "Invalid characters");
-
 const addrSchema = z.object({
-  fullName: noCrlf.min(1).max(120),
-  phone: noCrlf.min(1).max(40),
-  line1: noCrlf.min(1).max(200),
-  line2: noCrlf.max(200).optional(),
-  city: noCrlf.min(1).max(80),
-  state: noCrlf.min(1).max(80),
-  pincode: noCrlf.min(1).max(20),
-  country: noCrlf.min(1).max(80),
+  fullName: nameSchema,
+  phone: phoneIndiaSchema,
+  line1: addressLineSchema,
+  line2: z.string().max(200).optional().transform((s) => (s ? s.trim() : s)),
+  city: cityStateSchema,
+  state: cityStateSchema,
+  pincode: pincodeSchema,
+  country: z.string().max(80).transform(() => "India"),
   isDefault: z.boolean().optional(),
 });
 

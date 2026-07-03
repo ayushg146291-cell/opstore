@@ -9,6 +9,7 @@ import { ReviewsSection } from "@/components/store/ReviewsSection";
 import { Stars } from "@/components/store/Stars";
 import { Price } from "@/components/store/Price";
 import { productsApi } from "@/lib/api/products";
+import { aiSuggestFn } from "@/lib/ai/suggest.functions";
 import { useCart, useWishlist } from "@/lib/api/cart";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -23,16 +24,23 @@ const productQO = (slug: string) =>
     },
   });
 
-const relatedQO = (id: string) =>
+const suggestQO = (id: string) =>
   queryOptions({
-    queryKey: ["product", id, "related"],
-    queryFn: () => productsApi.related(id, 12),
+    queryKey: ["product", id, "ai-suggest"],
+    queryFn: async (): Promise<import("@/lib/types").Product[]> => {
+      try {
+        return await aiSuggestFn({ data: { productId: id } });
+      } catch {
+        return await productsApi.related(id, 12);
+      }
+    },
+    staleTime: 10 * 60_000,
   });
 
 export const Route = createFileRoute("/p/$slug")({
   loader: async ({ context, params }) => {
     const product = await context.queryClient.ensureQueryData(productQO(params.slug));
-    context.queryClient.ensureQueryData(relatedQO(product.id));
+    context.queryClient.ensureQueryData(suggestQO(product.id));
     return { product };
   },
   head: ({ loaderData, params }) => {
@@ -99,7 +107,7 @@ export const Route = createFileRoute("/p/$slug")({
 function PDP() {
   const { slug } = Route.useParams();
   const { data: product } = useSuspenseQuery(productQO(slug));
-  const { data: related } = useSuspenseQuery(relatedQO(product.id));
+  const { data: related } = useSuspenseQuery(suggestQO(product.id));
 
   const uniqueColors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
   const uniqueSizes = Array.from(new Set(product.variants.map((v) => v.size)));

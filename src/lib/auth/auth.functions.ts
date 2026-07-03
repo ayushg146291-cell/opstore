@@ -2,16 +2,22 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie, deleteCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import {
+  emailSchema,
+  passwordSchema,
+  loginPasswordSchema,
+  nameSchema,
+} from "@/lib/security/validation";
 
 const signupSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  name: z.string().min(1).max(80),
+  email: emailSchema,
+  password: passwordSchema,
+  name: nameSchema,
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: emailSchema,
+  password: loginPasswordSchema,
 });
 
 export interface SessionUser {
