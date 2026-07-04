@@ -153,11 +153,25 @@ function CheckoutPage() {
           <div className="space-y-10">
             <section>
               <h2 className="text-sm font-semibold mb-4">Contact</h2>
-              <Input label="Email" type="email" value={email} onChange={setEmail} required maxLength={254} autoComplete="email" />
-              {!user && (
+              <Input
+                label="Email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                required
+                maxLength={254}
+                autoComplete="email"
+                readOnly={!!user}
+                locked={!!user}
+              />
+              {!user ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   <Link to="/auth" search={{ redirect: "/checkout" }} className="underline">Sign in</Link>{" "}
                   to place this order.
+                </p>
+              ) : (
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Signed in — this order will use your account email.
                 </p>
               )}
             </section>

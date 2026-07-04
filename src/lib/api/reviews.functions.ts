@@ -173,21 +173,23 @@ export const adminModerateReviewFn = createServerFn({ method: "POST" })
     const { reviews, products } = await import("@/db/schema");
     const db = getDb();
 
-    const [row] = await db
-      .update(reviews)
-      .set(({ status: data.status, updatedAt: new Date() }) as any)
-      .where(eq(reviews.id, data.id))
-      .returning();
+    // status/updated_at columns are added by ensureExtraSchema and are not
+    // declared in the drizzle schema, so a typed .set() drops them and emits
+    // an empty SET clause (SQL error). Use raw SQL for this update.
+    const updated: any = await db.execute(
+      dsql`UPDATE reviews SET status = ${data.status}, updated_at = now() WHERE id = ${data.id} RETURNING product_id`,
+    );
+    const row = updated?.rows?.[0] ?? (Array.isArray(updated) ? updated[0] : undefined);
+    const productId: string | undefined = row?.product_id ?? row?.productId;
 
-    if (row) {
-      // Refresh aggregate on product
+    if (productId) {
       const approved = await db
         .select({ rating: reviews.rating })
         .from(reviews)
-        .where(and(eq(reviews.productId, row.productId), dsql`status = 'approved'`));
+        .where(and(eq(reviews.productId, productId), dsql`status = 'approved'`));
       const count = approved.length;
       const avg10 = count ? Math.round((approved.reduce((n, r) => n + r.rating, 0) / count) * 10) : 45;
-      await db.update(products).set({ rating: avg10, reviewCount: count }).where(eq(products.id, row.productId));
+      await db.update(products).set({ rating: avg10, reviewCount: count }).where(eq(products.id, productId));
     }
 
     return { ok: true };
