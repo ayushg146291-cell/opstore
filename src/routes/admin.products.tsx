@@ -127,6 +127,8 @@ function AdminProducts() {
   );
 }
 
+type VariantDraft = { size: string; color: string; colorHex: string; stock: number };
+
 function NewProductDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -141,12 +143,21 @@ function NewProductDialog({ onClose }: { onClose: () => void }) {
     description: "",
     material: "",
     fit: "",
-    size: "M",
-    color: "Black",
-    colorHex: "#000000",
-    stock: 10,
   });
+  const [variants, setVariants] = useState<VariantDraft[]>([
+    { size: "M", color: "Black", colorHex: "#000000", stock: 10 },
+  ]);
   const [images, setImages] = useState<string[]>([]);
+
+  function updateVariant(i: number, patch: Partial<VariantDraft>) {
+    setVariants((s) => s.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
+  }
+  function addVariant() {
+    setVariants((s) => [...s, { size: "M", color: "Black", colorHex: "#000000", stock: 10 }]);
+  }
+  function removeVariant(i: number) {
+    setVariants((s) => (s.length === 1 ? s : s.filter((_, idx) => idx !== i)));
+  }
 
   async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -168,6 +179,14 @@ function NewProductDialog({ onClose }: { onClose: () => void }) {
       toast.error("Please upload at least one image");
       return;
     }
+    // De-duplicate variants by size+color
+    const seen = new Set<string>();
+    for (const v of variants) {
+      const key = `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`;
+      if (!v.size.trim() || !v.color.trim()) { toast.error("Every variant needs a size and color"); return; }
+      if (seen.has(key)) { toast.error(`Duplicate variant: ${v.size} · ${v.color}`); return; }
+      seen.add(key);
+    }
     setBusy(true);
     try {
       const slug = form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -184,15 +203,13 @@ function NewProductDialog({ onClose }: { onClose: () => void }) {
           material: form.material,
           fit: form.fit,
           images,
-          variants: [
-            {
-              id: `${slug}-${form.size}-${form.color}`.toLowerCase(),
-              size: form.size,
-              color: form.color,
-              colorHex: form.colorHex,
-              stock: Number(form.stock),
-            },
-          ],
+          variants: variants.map((v) => ({
+            id: `${slug}-${v.size}-${v.color}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-"),
+            size: v.size,
+            color: v.color,
+            colorHex: v.colorHex,
+            stock: Number(v.stock),
+          })),
         },
       });
       qc.invalidateQueries({ queryKey: ["products"] });
@@ -245,12 +262,42 @@ function NewProductDialog({ onClose }: { onClose: () => void }) {
         </Field>
 
         <div className="mt-4 rounded-lg border border-hairline p-3">
-          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Initial variant</div>
-          <div className="mt-2 grid gap-3 md:grid-cols-4">
-            <Field label="Size"><input required {...bind("size")} className={inputCls} /></Field>
-            <Field label="Color"><input required {...bind("color")} className={inputCls} /></Field>
-            <Field label="Hex"><input required {...bind("colorHex")} className={inputCls} /></Field>
-            <Field label="Stock"><input type="number" required {...bind("stock")} className={inputCls} /></Field>
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Variants ({variants.length})</div>
+            <button
+              type="button"
+              onClick={addVariant}
+              className="rounded-full border border-hairline px-3 py-1 text-xs hover:border-foreground"
+            >
+              + Add size
+            </button>
+          </div>
+          <div className="mt-3 space-y-3">
+            {variants.map((v, i) => (
+              <div key={i} className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end">
+                <Field label={`Size ${i + 1}`}>
+                  <input required value={v.size} onChange={(e) => updateVariant(i, { size: e.target.value })} className={inputCls} />
+                </Field>
+                <Field label="Color">
+                  <input required value={v.color} onChange={(e) => updateVariant(i, { color: e.target.value })} className={inputCls} />
+                </Field>
+                <Field label="Hex">
+                  <input required value={v.colorHex} onChange={(e) => updateVariant(i, { colorHex: e.target.value })} className={inputCls} />
+                </Field>
+                <Field label="Stock">
+                  <input type="number" required value={v.stock} onChange={(e) => updateVariant(i, { stock: Number(e.target.value) })} className={inputCls} />
+                </Field>
+                <button
+                  type="button"
+                  onClick={() => removeVariant(i)}
+                  disabled={variants.length === 1}
+                  className="h-9 rounded-full border border-hairline px-3 text-xs text-muted-foreground hover:border-destructive hover:text-destructive disabled:opacity-40"
+                  aria-label="Remove variant"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 
