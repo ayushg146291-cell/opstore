@@ -67,6 +67,7 @@ function CheckoutPage() {
 
   const def = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
   const [email, setEmail] = useState(user?.email ?? "");
+  useEffect(() => { if (user?.email) setEmail(user.email); }, [user?.email]);
   const [addr, setAddr] = useState<Address>(
     def
       ? {
