@@ -40,6 +40,10 @@ function setSessionCookie(token: string) {
 export const signupFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => signupSchema.parse(d))
   .handler(async ({ data }): Promise<{ user: SessionUser }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    await throttleAuth("signup", data.email, { limit: 5, windowSec: 15 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { signSessionJWT } = await import("./jwt.server");
