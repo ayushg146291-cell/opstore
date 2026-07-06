@@ -40,6 +40,10 @@ function setSessionCookie(token: string) {
 export const signupFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => signupSchema.parse(d))
   .handler(async ({ data }): Promise<{ user: SessionUser }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    await throttleAuth("signup", data.email, { limit: 5, windowSec: 15 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { signSessionJWT } = await import("./jwt.server");
@@ -82,6 +86,13 @@ export const signupFn = createServerFn({ method: "POST" })
 export const loginFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => loginSchema.parse(d))
   .handler(async ({ data }): Promise<{ user: SessionUser }> => {
+    const { throttleAuth, requireSameOrigin, rateLimitReset } = await import(
+      "@/lib/security/rate-limit.server"
+    );
+    requireSameOrigin();
+    // 5 failed logins per email per 15min → 30min lockout.
+    await throttleAuth("login", data.email, { limit: 5, windowSec: 15 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { signSessionJWT } = await import("./jwt.server");
@@ -98,6 +109,9 @@ export const loginFn = createServerFn({ method: "POST" })
     const ok = await bcrypt.compare(data.password, row.passwordHash);
     if (!ok) throw new Error("Invalid email or password.");
 
+    // Clear the throttle on successful auth so honest users aren't penalised.
+    await rateLimitReset(`login:e:${data.email.toLowerCase()}`);
+
     const token = await signSessionJWT({
       sub: row.id,
       email: row.email,
@@ -111,6 +125,8 @@ export const loginFn = createServerFn({ method: "POST" })
   });
 
 export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
+  const { requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+  requireSameOrigin();
   deleteCookie("opstore_session", { path: "/" });
   return { ok: true };
 });

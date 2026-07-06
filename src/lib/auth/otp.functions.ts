@@ -31,6 +31,11 @@ const requestSignupSchema = z.object({
 export const requestSignupOtpFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => requestSignupSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    // 3 signup-OTP requests per email per 10min → 30min lockout.
+    await throttleAuth("otp-signup-req", data.email, { limit: 3, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, insertOtp, generateOtpCode, otpEmailHtml } = await import("./otp.server");
@@ -71,6 +76,11 @@ const verifySignupSchema = z.object({ email: emailSchema, code: codeSchema });
 export const verifySignupOtpFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => verifySignupSchema.parse(d))
   .handler(async ({ data }) => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    // 10 verify attempts per email per 10min → 30min lockout (protects against brute-force).
+    await throttleAuth("otp-signup-verify", data.email, { limit: 10, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, fetchLatestOtp, incrementAttempts, consumeOtp } = await import("./otp.server");
@@ -130,6 +140,10 @@ const requestResetSchema = z.object({ email: emailSchema });
 export const requestPasswordResetFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => requestResetSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    await throttleAuth("otp-reset-req", data.email, { limit: 3, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, insertOtp, generateOtpCode, otpEmailHtml } = await import("./otp.server");
@@ -175,6 +189,10 @@ const resetPasswordSchema = z.object({
 export const resetPasswordFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => resetPasswordSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    await throttleAuth("otp-reset-verify", data.email, { limit: 10, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, fetchLatestOtp, incrementAttempts, consumeOtp } = await import("./otp.server");
