@@ -76,6 +76,11 @@ const verifySignupSchema = z.object({ email: emailSchema, code: codeSchema });
 export const verifySignupOtpFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => verifySignupSchema.parse(d))
   .handler(async ({ data }) => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    // 10 verify attempts per email per 10min → 30min lockout (protects against brute-force).
+    await throttleAuth("otp-signup-verify", data.email, { limit: 10, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, fetchLatestOtp, incrementAttempts, consumeOtp } = await import("./otp.server");
