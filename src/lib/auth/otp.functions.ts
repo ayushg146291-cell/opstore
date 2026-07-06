@@ -31,6 +31,11 @@ const requestSignupSchema = z.object({
 export const requestSignupOtpFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => requestSignupSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    // 3 signup-OTP requests per email per 10min → 30min lockout.
+    await throttleAuth("otp-signup-req", data.email, { limit: 3, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, insertOtp, generateOtpCode, otpEmailHtml } = await import("./otp.server");
