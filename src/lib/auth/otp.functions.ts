@@ -189,6 +189,10 @@ const resetPasswordSchema = z.object({
 export const resetPasswordFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => resetPasswordSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
+    const { throttleAuth, requireSameOrigin } = await import("@/lib/security/rate-limit.server");
+    requireSameOrigin();
+    await throttleAuth("otp-reset-verify", data.email, { limit: 10, windowSec: 10 * 60, lockoutSec: 30 * 60 });
+
     const { getDb } = await import("@/db/client.server");
     const { users } = await import("@/db/schema");
     const { ensureOtpTable, fetchLatestOtp, incrementAttempts, consumeOtp } = await import("./otp.server");
