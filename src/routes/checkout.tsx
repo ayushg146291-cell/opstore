@@ -91,6 +91,13 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<"cod" | "upi" | "card">("cod");
   const [saveAddr, setSaveAddr] = useState(true);
   const [placing, setPlacing] = useState(false);
+  // Stable idempotency key per checkout mount — retries reuse it so a
+  // network hiccup can't create two orders for the same submit.
+  const idempotencyKeyRef = useRef<string>(
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `ck-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
 
   if (lines.length === 0) {
     return (
