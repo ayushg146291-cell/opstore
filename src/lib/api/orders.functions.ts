@@ -237,7 +237,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
         );
       }
 
-      var order = rowToOrder(row);
+      order = rowToOrder(row);
     } catch (err) {
       // Compensating rollback — best-effort re-increment for successful decrements.
       for (const d of decremented) {
