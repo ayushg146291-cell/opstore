@@ -13,8 +13,7 @@ export const Route = createFileRoute("/admin")({
       if (!user) throw redirect({ to: "/auth", search: { redirect: "/admin" } });
       if (!user.isAdmin) throw redirect({ to: "/" });
     } catch (e) {
-      // Re-throw redirects; treat other errors as auth failure.
-      if (e && typeof e === "object" && "isRedirect" in (e as any)) throw e;
+      if (isRedirect(e)) throw e;
       throw redirect({ to: "/auth", search: { redirect: "/admin" } });
     }
   },
