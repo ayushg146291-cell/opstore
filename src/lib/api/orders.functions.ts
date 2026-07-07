@@ -49,6 +49,7 @@ const noCrlf = z.string().regex(/^[^\r\n]*$/, "Invalid characters");
 
 const placeSchema = z.object({
   payment: z.enum(["cod", "upi", "card"]),
+  idempotencyKey: z.string().min(8).max(80).optional(),
   address: z.object({
     fullName: noCrlf.min(1).max(120),
     phone: noCrlf.min(1).max(40),
