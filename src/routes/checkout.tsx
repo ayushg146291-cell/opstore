@@ -131,6 +131,7 @@ function CheckoutPage() {
         lines: lines.map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })),
         address: addr,
         payment,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       clear();
       toast.success(`Order placed`);
