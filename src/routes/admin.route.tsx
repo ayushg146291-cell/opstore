@@ -1,9 +1,23 @@
 import { createFileRoute, Outlet, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings, LogOut, Star } from "lucide-react";
 import { useAuth } from "@/lib/api/auth";
+import { getMeFn } from "@/lib/auth/auth.functions";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — OPstore" }, { name: "robots", content: "noindex" }] }),
+  // Server-side gate: verifies session + admin role via the JWT cookie
+  // before any admin data loads, so non-admins never receive markup.
+  beforeLoad: async () => {
+    try {
+      const { user } = await getMeFn();
+      if (!user) throw redirect({ to: "/auth", search: { redirect: "/admin" } });
+      if (!user.isAdmin) throw redirect({ to: "/" });
+    } catch (e) {
+      // Re-throw redirects; treat other errors as auth failure.
+      if (e && typeof e === "object" && "isRedirect" in (e as any)) throw e;
+      throw redirect({ to: "/auth", search: { redirect: "/admin" } });
+    }
+  },
   component: AdminLayout,
 });
 
@@ -19,22 +33,11 @@ const nav: { to: "/admin" | "/admin/products" | "/admin/orders" | "/admin/custom
 
 function AdminLayout() {
   const user = useAuth((s) => s.user);
-  const isLoading = useAuth((s) => s.isLoading);
   const logout = useAuth((s) => s.logout);
   const navigate = useNavigate();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-canvas grid place-items-center text-sm text-muted-foreground">
-        Loading…
-      </div>
-    );
-  }
-
   if (!user || !user.isAdmin) {
-    if (typeof window !== "undefined") {
-      throw redirect({ to: "/auth", search: { redirect: "/admin" } });
-    }
+    // beforeLoad already redirected; render nothing while hydrating.
     return null;
   }
 
