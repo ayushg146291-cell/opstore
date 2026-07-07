@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, sql as dsql } from "drizzle-orm";
 
 const FREE_SHIPPING_THRESHOLD = 4999;
 const SHIPPING_FEE = 299;
