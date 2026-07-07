@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, redirect, useNavigate, isRedirect } from "@tanstack/react-router";
 import { LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings, LogOut, Star } from "lucide-react";
 import { useAuth } from "@/lib/api/auth";
 import { getMeFn } from "@/lib/auth/auth.functions";
