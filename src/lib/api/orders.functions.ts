@@ -112,10 +112,29 @@ export const placeOrderFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => placeSchema.parse(d))
   .handler(async ({ data }): Promise<OrderDTO> => {
     const { requireUser } = await import("../auth/session.server");
+    const { ensureExtraSchema } = await import("../schema-extra.server");
     const me = await requireUser();
     const { getDb } = await import("@/db/client.server");
     const { orders, products } = await import("@/db/schema");
     const db = getDb();
+    await ensureExtraSchema();
+
+    // ---- Idempotency: replay same key → return the original order ----
+    if (data.idempotencyKey) {
+      const dup: any = await db.execute(
+        dsql`SELECT * FROM orders WHERE user_id = ${me.id} AND idempotency_key = ${data.idempotencyKey} LIMIT 1`,
+      );
+      const row = dup.rows?.[0];
+      if (row) {
+        return rowToOrder({
+          ...row,
+          userId: row.user_id,
+          paymentMethod: row.payment_method,
+          shippingAddress: row.shipping_address,
+          createdAt: new Date(row.created_at),
+        });
+      }
+    }
 
     // Server-side price lookup — never trust client-supplied prices.
     const ids = Array.from(new Set(data.lines.map((l) => l.productId)));
@@ -131,6 +150,16 @@ export const placeOrderFn = createServerFn({ method: "POST" })
       .from(products)
       .where(inArray(products.id, ids));
     const byId = new Map(productRows.map((p) => [p.id, p]));
+
+    // Aggregate quantities per (product, variant) so duplicate cart lines
+    // don't bypass stock checks.
+    const agg = new Map<string, { productId: string; variantId: string; quantity: number }>();
+    for (const l of data.lines) {
+      const key = `${l.productId}::${l.variantId}`;
+      const prev = agg.get(key);
+      if (prev) prev.quantity += l.quantity;
+      else agg.set(key, { ...l });
+    }
 
     const serverLines = data.lines.map((l) => {
       const p = byId.get(l.productId);
@@ -154,22 +183,83 @@ export const placeOrderFn = createServerFn({ method: "POST" })
     const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
     const total = subtotal + shipping;
 
-    const [row] = await db
-      .insert(orders)
-      .values({
-        userId: me.id,
-        status: "placed",
-        paymentMethod: data.payment,
-        subtotal,
-        shipping,
-        total,
-        currency: "INR",
-        // Email is taken from the verified session, never from the client.
-        shippingAddress: { ...data.address, email: me.email },
-        items: serverLines,
-      })
-      .returning();
-    const order = rowToOrder(row);
+    // ---- Atomic per-variant stock decrement with compensating rollback ----
+    const decremented: { productId: string; variantId: string; quantity: number }[] = [];
+    try {
+      for (const line of agg.values()) {
+        const res: any = await db.execute(dsql`
+          UPDATE products
+          SET variants = (
+            SELECT jsonb_agg(
+              CASE WHEN v->>'id' = ${line.variantId}
+                THEN jsonb_set(v, '{stock}', to_jsonb(GREATEST(0, (v->>'stock')::int - ${line.quantity})))
+                ELSE v END
+            )
+            FROM jsonb_array_elements(variants) v
+          )
+          WHERE id = ${line.productId}
+            AND EXISTS (
+              SELECT 1 FROM jsonb_array_elements(variants) v
+              WHERE v->>'id' = ${line.variantId}
+                AND (v->>'stock')::int >= ${line.quantity}
+            )
+          RETURNING id
+        `);
+        if (!res.rows?.length) {
+          const p = byId.get(line.productId);
+          const v = p?.variants?.find((x) => x.id === line.variantId);
+          throw new Error(
+            `Insufficient stock for ${p?.name ?? "item"}${v ? ` (${v.size}/${v.color})` : ""}`,
+          );
+        }
+        decremented.push(line);
+      }
+
+      const [row] = await db
+        .insert(orders)
+        .values({
+          userId: me.id,
+          status: "placed",
+          paymentMethod: data.payment,
+          subtotal,
+          shipping,
+          total,
+          currency: "INR",
+          shippingAddress: { ...data.address, email: me.email },
+          items: serverLines,
+        })
+        .returning();
+
+      if (data.idempotencyKey) {
+        await db.execute(
+          dsql`UPDATE orders SET idempotency_key = ${data.idempotencyKey} WHERE id = ${row.id}`,
+        );
+      }
+
+      var order = rowToOrder(row);
+    } catch (err) {
+      // Compensating rollback — best-effort re-increment for successful decrements.
+      for (const d of decremented) {
+        try {
+          await db.execute(dsql`
+            UPDATE products
+            SET variants = (
+              SELECT jsonb_agg(
+                CASE WHEN v->>'id' = ${d.variantId}
+                  THEN jsonb_set(v, '{stock}', to_jsonb((v->>'stock')::int + ${d.quantity}))
+                  ELSE v END
+              )
+              FROM jsonb_array_elements(variants) v
+            )
+            WHERE id = ${d.productId}
+          `);
+        } catch (e) {
+          console.error("[order rollback] failed for", d, e);
+        }
+      }
+      throw err;
+    }
+
 
     // Best-effort email — don't fail the order if SMTP errors
     try {
