@@ -28,6 +28,7 @@ interface OrdersState {
     payment: PaymentMethodDTO;
     address: Address;
     lines: { productId: string; variantId: string; quantity: number }[];
+    idempotencyKey?: string;
   }) => Promise<Order>;
   setStatus: (id: string, status: OrderStatus) => Promise<void>;
   get: (id: string) => Order | undefined;
