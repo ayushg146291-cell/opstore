@@ -185,7 +185,7 @@ export const placeOrderFn = createServerFn({ method: "POST" })
 
     // ---- Atomic per-variant stock decrement with compensating rollback ----
     const decremented: { productId: string; variantId: string; quantity: number }[] = [];
-    let order: OrderDTO;
+    let order!: OrderDTO;
     try {
       for (const line of agg.values()) {
         const res: any = await db.execute(dsql`
