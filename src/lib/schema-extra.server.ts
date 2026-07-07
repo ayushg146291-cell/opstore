@@ -33,5 +33,9 @@ export async function ensureExtraSchema() {
   await s`CREATE INDEX IF NOT EXISTS reviews_product_status_idx ON reviews(product_id, status)`;
   await s`CREATE INDEX IF NOT EXISTS reviews_user_idx ON reviews(user_id)`;
 
+  // --- Orders: idempotency key to prevent duplicate submits ---
+  await s`ALTER TABLE orders ADD COLUMN IF NOT EXISTS idempotency_key text`;
+  await s`CREATE UNIQUE INDEX IF NOT EXISTS orders_user_idem_idx ON orders(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL`;
+
   _ensured = true;
 }
